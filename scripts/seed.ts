@@ -36,6 +36,7 @@ async function seed(): Promise<void> {
           package_label = ${entry.packageLabel},
           package_grams = ${entry.packageGrams},
           protein_grams = ${entry.proteinGrams},
+          kcal = ${entry.kcal},
           currency = ${entry.currency},
           notes = ${entry.notes},
           updated_at = now()
@@ -45,10 +46,10 @@ async function seed(): Promise<void> {
       const inserted = await sql`
         INSERT INTO entries (
           slug, name, store, country, category, package_label, package_grams,
-          protein_grams, currency, notes
+          protein_grams, kcal, currency, notes
         ) VALUES (
           ${entry.slug}, ${entry.name}, ${entry.store}, ${entry.country}, ${entry.category},
-          ${entry.packageLabel}, ${entry.packageGrams}, ${entry.proteinGrams}, ${entry.currency}, ${entry.notes}
+          ${entry.packageLabel}, ${entry.packageGrams}, ${entry.proteinGrams}, ${entry.kcal}, ${entry.currency}, ${entry.notes}
         )
         RETURNING id
       `;
@@ -71,10 +72,11 @@ async function seed(): Promise<void> {
 
   await sql`UPDATE sponsor_weeks SET active = false WHERE NOT (slug = ${SEED_SPONSOR.slug} AND week_start = ${SEED_SPONSOR.weekStart})`;
   await sql`
-    INSERT INTO sponsor_weeks (slug, name, url, tagline, bar_text, newsletter_line, week_start, active)
+    INSERT INTO sponsor_weeks (slug, name, url, tagline, bar_text, newsletter_line, week_start, active, product_slug)
     VALUES (
       ${SEED_SPONSOR.slug}, ${SEED_SPONSOR.name}, ${SEED_SPONSOR.url}, ${SEED_SPONSOR.tagline},
-      ${SEED_SPONSOR.barText}, ${SEED_SPONSOR.newsletterLine}, ${SEED_SPONSOR.weekStart}, ${SEED_SPONSOR.active}
+      ${SEED_SPONSOR.barText}, ${SEED_SPONSOR.newsletterLine}, ${SEED_SPONSOR.weekStart}, ${SEED_SPONSOR.active},
+      ${SEED_SPONSOR.productSlug}
     )
     ON CONFLICT (slug, week_start) DO UPDATE SET
       name = EXCLUDED.name,
@@ -82,7 +84,8 @@ async function seed(): Promise<void> {
       tagline = EXCLUDED.tagline,
       bar_text = EXCLUDED.bar_text,
       newsletter_line = EXCLUDED.newsletter_line,
-      active = EXCLUDED.active
+      active = EXCLUDED.active,
+      product_slug = EXCLUDED.product_slug
   `;
 
   console.log(`Seeded ${SEED_ENTRIES.length} foods, ${SEED_FX.length} FX rates, and the sponsor bar.`);

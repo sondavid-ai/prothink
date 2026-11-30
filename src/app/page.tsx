@@ -1,8 +1,11 @@
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { connection } from "next/server";
+import { HowWeCalculate } from "@/components/HowWeCalculate";
 import { Leaderboard } from "@/components/Leaderboard";
-import { formatDate } from "@/lib/format";
-import { getCatalog, recordPageview } from "@/lib/store";
+import { countryFromIp, weeklyMovement } from "@/lib/rank";
+import { getActiveSponsor, getCatalog, getPublicStats, recordPageview } from "@/lib/store";
+import type { Goal } from "@/lib/types";
 
 export default function HomePage({
   searchParams,
@@ -22,33 +25,54 @@ async function HomeBoard({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await connection();
-  const params = await searchParams;
+  const [params, headerList] = await Promise.all([searchParams, headers()]);
   const catalog = await getCatalog();
+  const [sponsor, stats] = await Promise.all([getActiveSponsor(), getPublicStats()]);
   await recordPageview("/");
   const one = (key: string) => {
     const value = params[key];
     return Array.isArray(value) ? value[0] || "" : value || "";
   };
+  const requestedCountry = one("country");
+  const country =
+    requestedCountry === "all"
+      ? ""
+      : requestedCountry || countryFromIp(headerList.get("x-vercel-ip-country"));
+  const goalParam = one("goal");
+  const goal: Goal = goalParam === "cut" || goalParam === "bulk" ? goalParam : "all";
+  const today = new Date().toISOString().slice(0, 10);
+  const movement = weeklyMovement(catalog.entries, catalog.fx, today);
+  const sponsorPick =
+    sponsor?.active && sponsor.productSlug
+      ? (catalog.entries.find((entry) => entry.slug === sponsor.productSlug) ?? null)
+      : null;
+  const proof = stats.subscribers != null && stats.subscribers >= 100 ? stats.subscribers : null;
 
   return (
     <div>
       <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">Grams of protein per US dollar</p>
       <h1 className="mt-1 max-w-xl font-display text-3xl font-extrabold leading-none sm:text-5xl">
-        Ranked by protein per dollar.
+        Most gains per dollar. Checked shelf prices, no vibes.
       </h1>
-      <p className="mt-2 max-w-2xl text-sm text-muted">
-        Checked shelf prices. USD uses the FX table from {formatDate(catalog.fxAsOf)}, not a live rate.
-        {catalog.notice ? ` ${catalog.notice}` : ""}
-      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <HowWeCalculate fxAsOf={catalog.fxAsOf} />
+        {catalog.notice ? <p className="text-sm text-muted">{catalog.notice}</p> : null}
+      </div>
       <div className="mt-6">
         <Leaderboard
           entries={catalog.entries}
+          movement={movement.bySlug}
+          biggestDrop={movement.biggestDrop}
+          sponsorPick={sponsorPick}
+          sponsorName={sponsorPick ? sponsor?.name ?? null : null}
+          subscriberProof={proof}
           initial={{
             q: one("q"),
-            country: one("country"),
+            country,
             store: one("store"),
             category: one("category"),
             sort: one("sort") || "proteinPerUsd",
+            goal,
           }}
         />
       </div>

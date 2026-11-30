@@ -21,7 +21,7 @@ function client(): Resend | null {
 
 export async function renderDigest(mode: "broadcast" | "test") {
   const [catalog, sponsor] = await Promise.all([getCatalog(), getActiveSponsor()]);
-  const digest = buildDigest(catalog.entries, sponsor);
+  const digest = buildDigest(catalog.entries, sponsor, new Date(), catalog.fx);
   const rendered = await render(WeeklyDigest({ digest, mode }));
   const html =
     mode === "broadcast"

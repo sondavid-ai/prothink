@@ -20,6 +20,7 @@ export const entries = pgTable("entries", {
   packageLabel: text("package_label").notNull(),
   packageGrams: numeric("package_grams", { precision: 10, scale: 2 }),
   proteinGrams: numeric("protein_grams", { precision: 10, scale: 2 }).notNull(),
+  kcal: numeric("kcal", { precision: 10, scale: 2 }),
   currency: text("currency").notNull(),
   notes: text("notes").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -50,6 +51,7 @@ export const submissions = pgTable("submissions", {
   priceLocal: numeric("price_local", { precision: 12, scale: 4 }).notNull(),
   currency: text("currency").notNull(),
   proteinGrams: numeric("protein_grams", { precision: 10, scale: 2 }).notNull(),
+  kcal: numeric("kcal", { precision: 10, scale: 2 }),
   sourceUrl: text("source_url").notNull(),
   submitterEmail: text("submitter_email"),
   status: text("status").notNull().default("pending"),
@@ -63,6 +65,7 @@ export const signups = pgTable("signups", {
   email: text("email").notNull().unique(),
   resendContactId: text("resend_contact_id"),
   source: text("source"),
+  searchQuery: text("search_query"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -72,6 +75,7 @@ export const zeroResultSearches = pgTable("zero_result_searches", {
   country: text("country"),
   store: text("store"),
   category: text("category"),
+  email: text("email"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -98,6 +102,7 @@ export const sponsorWeeks = pgTable(
     newsletterLine: text("newsletter_line").notNull().default(""),
     weekStart: date("week_start", { mode: "string" }).notNull(),
     active: boolean("active").notNull().default(false),
+    productSlug: text("product_slug"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("sponsor_weeks_slug_week").on(table.slug, table.weekStart)],

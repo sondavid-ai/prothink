@@ -17,7 +17,8 @@ export async function POST(request: Request) {
     if (contact.error) {
       return NextResponse.json({ error: "Could not add that address to the list." }, { status: 502 });
     }
-    const saved = await saveSignup(email, contact.id);
+    const searchQuery = String(form.get("search_query") || "").trim();
+    const saved = await saveSignup(email, contact.id, searchQuery || null);
     if (!contact.skipped) {
       return NextResponse.json({
         ok: true,

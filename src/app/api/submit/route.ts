@@ -20,6 +20,8 @@ export async function POST(request: Request) {
   const proteinGrams = Number(form.get("proteinGrams"));
   const packageRaw = String(form.get("packageGrams") || "").trim();
   const packageGrams = packageRaw ? Number(packageRaw) : null;
+  const kcalRaw = String(form.get("kcal") || "").trim();
+  const kcal = kcalRaw ? Number(kcalRaw) : null;
   const emailRaw = String(form.get("email") || "").trim();
 
   if (name.length < 2 || name.length > 160) return NextResponse.json({ error: "Add the food name." }, { status: 400 });
@@ -32,6 +34,9 @@ export async function POST(request: Request) {
   if (!Number.isFinite(proteinGrams) || proteinGrams <= 0) return NextResponse.json({ error: "Add the protein grams on the package." }, { status: 400 });
   if (packageGrams != null && (!Number.isFinite(packageGrams) || packageGrams <= 0)) {
     return NextResponse.json({ error: "Package grams should be a positive number." }, { status: 400 });
+  }
+  if (kcal != null && (!Number.isFinite(kcal) || kcal <= 0)) {
+    return NextResponse.json({ error: "Calories should be a positive number from the label, or left blank." }, { status: 400 });
   }
   let parsedUrl: URL;
   try {
@@ -60,6 +65,7 @@ export async function POST(request: Request) {
       priceLocal,
       currency: currency as Currency,
       proteinGrams,
+      kcal,
       sourceUrl,
       submitterEmail,
     });

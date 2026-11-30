@@ -62,6 +62,8 @@ export type CatalogEntry = {
   packageLabel: string;
   packageGrams: number | null;
   proteinGrams: number;
+  /** Total calories in the package, from a sourced label. Null when the label was not checked. */
+  kcal: number | null;
   currency: Currency;
   prices: PricePoint[];
   notes: string;
@@ -83,10 +85,13 @@ export type RankedEntry = {
   packageLabel: string;
   packageGrams: number | null;
   proteinGrams: number;
+  kcal: number | null;
   currency: Currency;
   priceLocal: number;
   priceUsd: number;
   proteinPerUsd: number;
+  proteinPer100kcal: number | null;
+  kcalPerUsd: number | null;
   lastChecked: string;
   sourceUrl: string;
   notes: string;
@@ -102,12 +107,19 @@ export type Sponsor = {
   newsletterLine: string;
   weekStart: string;
   active: boolean;
+  /** Board entry this sponsor is allowed to feature. Empty until a product is approved. */
+  productSlug: string | null;
 };
 
 export type BoardSource = "database" | "seed";
 
 export type PublicStats = {
-  subscribers: number;
-  monthlyPageviews: number;
+  subscribers: number | null;
+  monthlyPageviews: number | null;
+  clicks: number | null;
+  /** Clicks divided by monthly pageviews. Null when either count is not tracked. */
+  ctr: number | null;
   source: BoardSource;
 };
+
+export type Goal = "all" | "cut" | "bulk";

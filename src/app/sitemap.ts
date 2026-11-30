@@ -10,6 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: base, lastModified: latest, changeFrequency: "daily", priority: 1 },
     { url: `${base}/submit`, lastModified: latest, changeFrequency: "monthly", priority: 0.5 },
     { url: `${base}/sponsor`, lastModified: latest, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/cart`, lastModified: latest, changeFrequency: "weekly", priority: 0.6 },
     ...catalog.entries.map((entry) => ({
       url: `${base}/food/${entry.slug}`,
       lastModified: entry.lastChecked,

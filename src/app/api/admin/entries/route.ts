@@ -26,6 +26,7 @@ export async function POST(request: Request) {
   const priceLocal = Number(body.priceLocal);
   const proteinGrams = Number(body.proteinGrams);
   const packageGrams = body.packageGrams == null || body.packageGrams === "" ? null : Number(body.packageGrams);
+  const kcal = body.kcal == null || body.kcal === "" ? null : Number(body.kcal);
   if (!(COUNTRIES as readonly string[]).includes(country)) return NextResponse.json({ error: "Unknown country." }, { status: 400 });
   if (!(CATEGORIES as readonly string[]).includes(category)) return NextResponse.json({ error: "Unknown category." }, { status: 400 });
   if (!(CURRENCIES as readonly string[]).includes(currency)) return NextResponse.json({ error: "Unknown currency." }, { status: 400 });
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(checkedOn)) return NextResponse.json({ error: "checkedOn must be YYYY-MM-DD." }, { status: 400 });
   if (!(priceLocal > 0) || !(proteinGrams > 0)) return NextResponse.json({ error: "price and protein must be above zero." }, { status: 400 });
+  if (kcal != null && !(kcal > 0)) return NextResponse.json({ error: "kcal must be above zero, or omitted." }, { status: 400 });
   const slug = String(body.slug || "").trim() || slugify(`${name}-${store}-${country}`);
   await upsertEntry({
     slug,
@@ -44,6 +46,7 @@ export async function POST(request: Request) {
     packageLabel,
     packageGrams,
     proteinGrams,
+    kcal,
     currency: currency as Currency,
     priceLocal,
     checkedOn,

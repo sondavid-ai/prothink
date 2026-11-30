@@ -1,5 +1,6 @@
 import { formatGrams, formatMoney, formatProteinPerUsd, siteUrl } from "./format";
-import type { RankedEntry, Sponsor } from "./types";
+import { weeklyMovement } from "./rank";
+import type { FxRate, RankedEntry, Sponsor } from "./types";
 
 export type PriceMove = {
   name: string;
@@ -61,19 +62,27 @@ export function priceMoves(entries: RankedEntry[]): PriceMove[] {
   return moves.slice(0, 3);
 }
 
-export function buildDigest(entries: RankedEntry[], sponsor: Sponsor | null, date = new Date()): Digest {
+export function buildDigest(
+  entries: RankedEntry[],
+  sponsor: Sponsor | null,
+  date = new Date(),
+  rates: FxRate[] = [],
+): Digest {
   const top = entries.slice(0, 5).map((entry, index) => ({
     line: `${index + 1}. ${entry.name} · ${entry.store} · ${formatProteinPerUsd(entry.proteinPerUsd)} g/$ · ${formatGrams(entry.proteinGrams)} g for ${formatMoney(entry.priceLocal, entry.currency)}`,
     href: `${siteUrl()}/food/${entry.slug}`,
   }));
   const leader = entries[0];
+  const drop = rates.length > 0 ? weeklyMovement(entries, rates, date.toISOString().slice(0, 10)).biggestDrop : null;
   const sponsorLine =
     sponsor?.newsletterLine ||
     (sponsor ? `Sponsored by ${sponsor.name}.` : "Sponsored by: this line is open. $25 a week.");
   return {
-    subject: leader
-      ? `ProTh!nk: ${formatProteinPerUsd(leader.proteinPerUsd)} g of protein per dollar`
-      : "ProTh!nk: this week's protein per dollar",
+    subject: drop
+      ? `ProTh!nk: ${drop.name} dropped $${Math.abs(drop.priceDeltaUsd).toFixed(2)} this week`
+      : leader
+        ? `ProTh!nk: ${formatProteinPerUsd(leader.proteinPerUsd)} g of protein per dollar`
+        : "ProTh!nk: this week's protein per dollar",
     preview: leader ? `${leader.name} at ${leader.store} is leading the board.` : "The weekly protein-per-dollar board.",
     top,
     moves: priceMoves(entries),

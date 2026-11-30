@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
-    "newsletter": "tsx scripts/send-newsletter.ts"
+    "newsletter": "tsx scripts/send-newsletter.ts",
+    "test": "node --import tsx --test src/lib/rank.test.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

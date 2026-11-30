@@ -2,9 +2,24 @@
 
 import { useState, type FormEvent } from "react";
 
-export function SignupForm({ compact = false }: { compact?: boolean }) {
+export function SignupForm({
+  compact = false,
+  id = "signup-email",
+  lead,
+  button = "Get the Monday letter",
+  proof = null,
+  searchQuery = "",
+}: {
+  compact?: boolean;
+  id?: string;
+  lead?: string;
+  button?: string;
+  proof?: number | null;
+  searchQuery?: string;
+}) {
   const [status, setStatus] = useState<"idle" | "saving" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
+  const showProof = proof != null && proof >= 100;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,12 +41,13 @@ export function SignupForm({ compact = false }: { compact?: boolean }) {
 
   return (
     <form onSubmit={onSubmit} className={compact ? "flex flex-col gap-2" : "flex flex-col gap-3"}>
-      <label className="sr-only" htmlFor={compact ? "signup-email-compact" : "signup-email"}>
+      <label className="sr-only" htmlFor={id}>
         Email
       </label>
+      {searchQuery ? <input type="hidden" name="search_query" value={searchQuery} /> : null}
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
-          id={compact ? "signup-email-compact" : "signup-email"}
+          id={id}
           name="email"
           type="email"
           required
@@ -44,7 +60,7 @@ export function SignupForm({ compact = false }: { compact?: boolean }) {
           disabled={status === "saving"}
           className="border-2 border-ink bg-lime px-4 py-3 font-semibold text-ink disabled:opacity-60"
         >
-          {status === "saving" ? "Sending" : "Get the Monday letter"}
+          {status === "saving" ? "Sending" : button}
         </button>
       </div>
       <label className="hp" aria-hidden="true">
@@ -56,7 +72,16 @@ export function SignupForm({ compact = false }: { compact?: boolean }) {
           {message}
         </p>
       ) : (
-        <p className="text-sm text-muted">Top 5 foods, price moves, one meal idea. Unsubscribe any time.</p>
+        <>
+          {lead === undefined ? (
+            <p className="text-sm text-muted">Top 5 foods, price moves, one meal idea. Unsubscribe any time.</p>
+          ) : lead ? (
+            <p className="text-sm text-muted">{lead}</p>
+          ) : null}
+          {showProof ? (
+            <p className="font-mono text-xs uppercase tracking-wide">{proof.toLocaleString("en-US")} people already get it.</p>
+          ) : null}
+        </>
       )}
     </form>
   );

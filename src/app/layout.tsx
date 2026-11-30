@@ -52,6 +52,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               ProTh<span className="text-coral">!</span>nk
             </Link>
             <nav className="flex items-center gap-4 text-sm font-semibold">
+              <Link href="/cart">Cart</Link>
               <Link href="/submit">Submit</Link>
               <Link href="/sponsor">Sponsor</Link>
             </nav>

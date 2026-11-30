@@ -50,12 +50,70 @@ export const SEED_SPONSOR: Sponsor = {
     "Sponsored by: this line is open. $25 a week puts your name under the top 5.",
   weekStart: "2026-11-30",
   active: true,
+  productSlug: null,
 };
 
 const on = "2026-11-30";
 
+/** Pack calories taken from a label we already read. Missing slugs stay null. */
+const SOURCED_KCAL: Record<string, number> = {
+  "tesco-british-chicken-breast-1kg": 1150,
+  "tesco-british-chicken-breast-650g": 747.5,
+  "tesco-british-chicken-breast-320g": 368,
+  "tesco-large-free-range-eggs-12": 960,
+  "tesco-tuna-chunks-4x145g": 444.72,
+  "tesco-tuna-chunks-145g": 111.18,
+  "tesco-sardines-tomato-120g": 210,
+  "tesco-skinless-sardines-90g": 131,
+  "glenryck-sardines-tomato-120g": 190.8,
+  "east-end-red-split-lentils-500g": 1710,
+  "tesco-high-protein-yogurt-500g": 325,
+  "tesco-finest-greek-yogurt-500g": 325,
+  "tesco-0-fat-greek-style-yogurt-500g": 300,
+  "tesco-greek-style-yogurt-500g": 495,
+  "creamfields-greek-style-yogurt-500g": 455,
+  "piatnica-cottage-cheese-200g": 185,
+  "grahams-cottage-cheese-200g": 180,
+  "tesco-high-protein-cottage-cheese-300g": 252,
+  "tesco-full-fat-cottage-cheese-300g": 327,
+  "tesco-fat-free-cottage-cheese-300g": 189,
+  "tesco-skimmed-milk-4-pint": 795.2,
+  "tesco-semi-skimmed-milk-4-pint": 1136,
+  "creamfields-skimmed-uht-1l": 370,
+  "tesco-crunchy-100-peanut-butter-340g": 2087.6,
+  "tesco-crunchy-peanut-butter-340g": 2159,
+  "stockwell-crunchy-peanut-butter-340g": 2152.2,
+  "cauldron-tofu-396g": 467.28,
+  "tofoo-naked-280g": 406,
+  "tesco-plant-chef-tofu-300g-drained": 318,
+  "aldi-everyday-chicken-breast-1kg": 1265.9,
+  "aldi-ashfields-chicken-breast-650g": 748.8,
+  "aldi-ashfields-diced-chicken-400g": 418.16,
+  "aldi-yellowfin-tuna-steak-200g": 216.6,
+  "walmart-gv-cage-free-eggs-12": 840,
+  "walmart-gv-chunk-light-tuna-5oz": 100,
+  "walmart-equate-whey-chocolate-32oz": 3240,
+  "walmart-on-gold-standard-whey-vanilla": 1920,
+  "zehrs-adams-crunchy-peanut-butter-500g": 2812.5,
+  "costco-kirkland-cage-free-eggs-24": 1680,
+  "costco-kirkland-canned-chicken-6x12-5oz": 1260,
+  "aldi-us-egglife-egg-white-wraps": 150,
+  "aldi-us-krakus-polish-ham-16oz": 480,
+  "sm-century-tuna-flakes-oil-155g": 276.79,
+  "shopmetro-century-tuna-oil-180g": 321.43,
+  "shopmetro-century-tuna-oil-420g": 750,
+  "shopmetro-century-tuna-calamansi-155g": 221.43,
+  "shopmetro-century-tuna-calamansi-180g": 417.86,
+  "shopmetro-century-tuna-oil-jr-155g": 276.79,
+  "shopmetro-argentina-corned-beef-150g": 241.07,
+  "shopmetro-argentina-corned-beef-175g": 281.75,
+  "shopmetro-mega-sardines-tomato-155g": 140.91,
+  "shopmetro-ligo-sardines-tomato-155g": 166.07,
+  "shopmetro-alaska-evaporada-360ml": 525.6,
+};
+
 function row(
-  entry: Omit<CatalogEntry, "prices" | "currency"> & {
+  entry: Omit<CatalogEntry, "prices" | "currency" | "kcal"> & {
     priceLocal: number;
     sourceUrl: string;
     priceNote?: string;
@@ -70,6 +128,7 @@ function row(
     packageLabel: entry.packageLabel,
     packageGrams: entry.packageGrams,
     proteinGrams: entry.proteinGrams,
+    kcal: SOURCED_KCAL[entry.slug] ?? null,
     currency: entry.country === "US" ? "USD" : entry.country === "UK" ? "GBP" : entry.country === "CA" ? "CAD" : "PHP",
     notes: entry.notes,
     prices: [
@@ -1022,6 +1081,12 @@ export function assertSeed(): void {
         throw new Error(`Bad date on ${entry.slug}`);
       }
     }
+  }
+  for (const slug of Object.keys(SOURCED_KCAL)) {
+    if (!slugs.has(slug)) throw new Error(`kcal recorded for unknown food ${slug}`);
+  }
+  for (const entry of SEED_ENTRIES) {
+    if (entry.kcal != null && !(entry.kcal > 0)) throw new Error(`Bad kcal on ${entry.slug}`);
   }
   const countries = new Set(SEED_ENTRIES.map((entry) => entry.country));
   for (const country of ["US", "UK", "CA", "PH"] as const) {

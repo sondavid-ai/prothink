@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     newsletterLine: body.newsletterLine || `Sponsored by ${body.name}.`,
     weekStart: body.weekStart,
     active: Boolean(body.active),
+    productSlug: body.productSlug?.trim() || null,
   };
   await saveSponsor(sponsor);
   return NextResponse.json({ ok: true });

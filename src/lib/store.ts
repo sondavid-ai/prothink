@@ -16,6 +16,7 @@ import { CATEGORIES, COUNTRIES, CURRENCIES } from "./types";
 
 export type Catalog = {
   entries: RankedEntry[];
+  fx: FxRate[];
   fxAsOf: string;
   source: BoardSource;
   notice: string | null;
@@ -38,6 +39,20 @@ function text(value: unknown): string {
 function nullableNumber(value: unknown): number | null {
   if (value == null || value === "") return null;
   return num(value);
+}
+
+function sponsorFromRow(row: SqlRow, active: boolean): Sponsor {
+  return {
+    slug: text(row.slug),
+    name: text(row.name),
+    url: text(row.url),
+    tagline: text(row.tagline),
+    barText: text(row.bar_text),
+    newsletterLine: text(row.newsletter_line) || `Sponsored by ${text(row.name)}.`,
+    weekStart: text(row.week_start).slice(0, 10),
+    active,
+    productSlug: text(row.product_slug) || null,
+  };
 }
 
 function isCountry(value: string): value is Country {
@@ -68,6 +83,7 @@ async function rememberError(message: string, detail: string, path: string): Pro
 function seedCatalog(): Catalog {
   return {
     entries: rankEntries(SEED_ENTRIES, SEED_FX),
+    fx: SEED_FX,
     fxAsOf: fxAsOf(SEED_FX),
     source: "seed",
     notice: null,
@@ -96,6 +112,7 @@ function groupEntries(rows: SqlRow[]): CatalogEntry[] {
         packageLabel: text(row.package_label),
         packageGrams: nullableNumber(row.package_grams),
         proteinGrams: num(row.protein_grams),
+        kcal: nullableNumber(row.kcal),
         currency,
         notes: text(row.notes),
         prices: [],
@@ -141,7 +158,7 @@ export async function getCatalog(): Promise<Catalog> {
       sql`
         SELECT
           e.slug, e.name, e.store, e.country, e.category, e.package_label,
-          e.package_grams, e.protein_grams, e.currency, e.notes,
+          e.package_grams, e.protein_grams, e.kcal, e.currency, e.notes,
           ph.price_local, ph.currency AS price_currency, ph.checked_on::text AS checked_on,
           ph.source_url, ph.note AS price_note
         FROM entries e
@@ -154,6 +171,7 @@ export async function getCatalog(): Promise<Catalog> {
     const fx = rates.length > 0 ? rates : SEED_FX;
     return {
       entries: rankEntries(entries, fx),
+      fx,
       fxAsOf: fxAsOf(fx),
       source: "database",
       notice: entries.length === 0 ? "The database is connected and has no foods yet. Run npm run db:seed." : null,
@@ -178,7 +196,7 @@ export async function getActiveSponsor(): Promise<Sponsor | null> {
   if (!sql) return SEED_SPONSOR;
   try {
     const rows = (await sql`
-      SELECT slug, name, url, tagline, bar_text, newsletter_line, week_start::text AS week_start, active
+      SELECT slug, name, url, tagline, bar_text, newsletter_line, week_start::text AS week_start, active, product_slug
       FROM sponsor_weeks
       WHERE active = true
       ORDER BY week_start DESC, id DESC
@@ -186,16 +204,7 @@ export async function getActiveSponsor(): Promise<Sponsor | null> {
     `) as SqlRow[];
     const row = rows[0];
     if (!row) return null;
-    return {
-      slug: text(row.slug),
-      name: text(row.name),
-      url: text(row.url),
-      tagline: text(row.tagline),
-      barText: text(row.bar_text),
-      newsletterLine: text(row.newsletter_line) || `Sponsored by ${text(row.name)}.`,
-      weekStart: text(row.week_start).slice(0, 10),
-      active: true,
-    };
+    return sponsorFromRow(row, true);
   } catch (error) {
     console.error("ProTh!nk sponsor read failed", error);
     return SEED_SPONSOR;
@@ -209,7 +218,7 @@ export async function getSponsorBySlug(slug: string): Promise<Sponsor | null> {
   if (!sql) return slug === SEED_SPONSOR.slug ? SEED_SPONSOR : null;
   try {
     const rows = (await sql`
-      SELECT slug, name, url, tagline, bar_text, newsletter_line, week_start::text AS week_start, active
+      SELECT slug, name, url, tagline, bar_text, newsletter_line, week_start::text AS week_start, active, product_slug
       FROM sponsor_weeks
       WHERE slug = ${slug}
       ORDER BY week_start DESC
@@ -217,16 +226,7 @@ export async function getSponsorBySlug(slug: string): Promise<Sponsor | null> {
     `) as SqlRow[];
     const row = rows[0];
     if (!row) return slug === SEED_SPONSOR.slug ? SEED_SPONSOR : null;
-    return {
-      slug: text(row.slug),
-      name: text(row.name),
-      url: text(row.url),
-      tagline: text(row.tagline),
-      barText: text(row.bar_text),
-      newsletterLine: text(row.newsletter_line),
-      weekStart: text(row.week_start).slice(0, 10),
-      active: Boolean(row.active),
-    };
+    return sponsorFromRow(row, Boolean(row.active));
   } catch {
     return slug === SEED_SPONSOR.slug ? SEED_SPONSOR : null;
   }
@@ -234,7 +234,7 @@ export async function getSponsorBySlug(slug: string): Promise<Sponsor | null> {
 
 export async function getPublicStats(): Promise<PublicStats> {
   const sql = getSql();
-  if (!sql) return { subscribers: 0, monthlyPageviews: 0, source: "seed" };
+  if (!sql) return { subscribers: null, monthlyPageviews: null, clicks: null, ctr: null, source: "seed" };
   try {
     const rows = (await sql`
       SELECT
@@ -243,16 +243,22 @@ export async function getPublicStats(): Promise<PublicStats> {
           SELECT coalesce(sum(views), 0)::int
           FROM pageviews
           WHERE viewed_on >= date_trunc('month', CURRENT_DATE)::date
-        ) AS monthly_pageviews
+        ) AS monthly_pageviews,
+        (SELECT count(*)::int FROM sponsor_clicks) AS clicks
     `) as SqlRow[];
+    const subscribers = num(rows[0]?.subscribers);
+    const monthlyPageviews = num(rows[0]?.monthly_pageviews);
+    const clicks = num(rows[0]?.clicks);
     return {
-      subscribers: num(rows[0]?.subscribers),
-      monthlyPageviews: num(rows[0]?.monthly_pageviews),
+      subscribers,
+      monthlyPageviews,
+      clicks,
+      ctr: monthlyPageviews > 0 ? clicks / monthlyPageviews : null,
       source: "database",
     };
   } catch (error) {
     console.error("ProTh!nk stats read failed", error);
-    return { subscribers: 0, monthlyPageviews: 0, source: "seed" };
+    return { subscribers: null, monthlyPageviews: null, clicks: null, ctr: null, source: "seed" };
   }
 }
 
@@ -318,6 +324,7 @@ export type SubmissionInput = {
   priceLocal: number;
   currency: Currency;
   proteinGrams: number;
+  kcal: number | null;
   sourceUrl: string;
   submitterEmail: string | null;
 };
@@ -328,25 +335,50 @@ export async function saveSubmission(input: SubmissionInput): Promise<{ stored: 
   await sql`
     INSERT INTO submissions (
       name, store, country, category, package_label, package_grams,
-      price_local, currency, protein_grams, source_url, submitter_email
+      price_local, currency, protein_grams, kcal, source_url, submitter_email
     ) VALUES (
       ${input.name}, ${input.store}, ${input.country}, ${input.category}, ${input.packageLabel},
-      ${input.packageGrams}, ${input.priceLocal}, ${input.currency}, ${input.proteinGrams},
+      ${input.packageGrams}, ${input.priceLocal}, ${input.currency}, ${input.proteinGrams}, ${input.kcal},
       ${input.sourceUrl}, ${input.submitterEmail}
     )
   `;
   return { stored: true };
 }
 
-export async function saveSignup(email: string, resendContactId: string | null): Promise<{ stored: boolean }> {
+export async function saveSignup(
+  email: string,
+  resendContactId: string | null,
+  searchQuery: string | null = null,
+): Promise<{ stored: boolean }> {
   const sql = getSql();
   if (!sql) return { stored: false };
+  const query = searchQuery?.trim().slice(0, 120) || null;
   await sql`
-    INSERT INTO signups (email, resend_contact_id, source)
-    VALUES (${email}, ${resendContactId}, ${"website"})
+    INSERT INTO signups (email, resend_contact_id, source, search_query)
+    VALUES (${email}, ${resendContactId}, ${query ? "missed-search" : "website"}, ${query})
     ON CONFLICT (email) DO UPDATE SET
-      resend_contact_id = COALESCE(EXCLUDED.resend_contact_id, signups.resend_contact_id)
+      resend_contact_id = COALESCE(EXCLUDED.resend_contact_id, signups.resend_contact_id),
+      search_query = COALESCE(EXCLUDED.search_query, signups.search_query)
   `;
+  if (query) {
+    const updated = (await sql`
+      UPDATE zero_result_searches
+      SET email = ${email}
+      WHERE id = (
+        SELECT id FROM zero_result_searches
+        WHERE lower(query) = lower(${query})
+        ORDER BY created_at DESC
+        LIMIT 1
+      )
+      RETURNING id
+    `) as SqlRow[];
+    if (!updated[0]) {
+      await sql`
+        INSERT INTO zero_result_searches (query, email)
+        VALUES (${query}, ${email})
+      `;
+    }
+  }
   return { stored: true };
 }
 
@@ -370,7 +402,7 @@ export async function listQueue(): Promise<SqlRow[]> {
   if (!sql) return [];
   return (await sql`
     SELECT id, name, store, country, category, package_label, package_grams,
-           price_local, currency, protein_grams, source_url, submitter_email,
+           price_local, currency, protein_grams, kcal, source_url, submitter_email,
            status, reviewer_note, created_at
     FROM submissions
     WHERE status = 'pending'
@@ -430,6 +462,7 @@ export async function reviewSubmission(
         package_label = ${text(sub.package_label)},
         package_grams = ${nullableNumber(sub.package_grams)},
         protein_grams = ${num(sub.protein_grams)},
+        kcal = ${nullableNumber(sub.kcal)},
         currency = ${currency},
         notes = ${reviewerNote ?? "Approved from a reader submission."},
         updated_at = now()
@@ -439,11 +472,11 @@ export async function reviewSubmission(
     const inserted = (await sql`
       INSERT INTO entries (
         slug, name, store, country, category, package_label, package_grams,
-        protein_grams, currency, notes
+        protein_grams, kcal, currency, notes
       ) VALUES (
         ${slug}, ${text(sub.name)}, ${text(sub.store)}, ${country}, ${category},
         ${text(sub.package_label)}, ${nullableNumber(sub.package_grams)},
-        ${num(sub.protein_grams)}, ${currency}, ${reviewerNote ?? "Approved from a reader submission."}
+        ${num(sub.protein_grams)}, ${nullableNumber(sub.kcal)}, ${currency}, ${reviewerNote ?? "Approved from a reader submission."}
       )
       RETURNING id
     `) as SqlRow[];
@@ -508,7 +541,7 @@ export async function listSponsors(): Promise<SqlRow[]> {
   const sql = getSql();
   if (!sql) return [];
   return (await sql`
-    SELECT id, slug, name, url, tagline, bar_text, newsletter_line, week_start::text AS week_start, active
+    SELECT id, slug, name, url, tagline, bar_text, newsletter_line, week_start::text AS week_start, active, product_slug
     FROM sponsor_weeks
     ORDER BY week_start DESC, id DESC
   `) as SqlRow[];
@@ -521,10 +554,10 @@ export async function saveSponsor(input: Sponsor): Promise<void> {
     await sql`UPDATE sponsor_weeks SET active = false WHERE NOT (slug = ${input.slug} AND week_start = ${input.weekStart})`;
   }
   await sql`
-    INSERT INTO sponsor_weeks (slug, name, url, tagline, bar_text, newsletter_line, week_start, active)
+    INSERT INTO sponsor_weeks (slug, name, url, tagline, bar_text, newsletter_line, week_start, active, product_slug)
     VALUES (
       ${input.slug}, ${input.name}, ${input.url}, ${input.tagline}, ${input.barText},
-      ${input.newsletterLine}, ${input.weekStart}, ${input.active}
+      ${input.newsletterLine}, ${input.weekStart}, ${input.active}, ${input.productSlug}
     )
     ON CONFLICT (slug, week_start) DO UPDATE SET
       name = EXCLUDED.name,
@@ -532,7 +565,8 @@ export async function saveSponsor(input: Sponsor): Promise<void> {
       tagline = EXCLUDED.tagline,
       bar_text = EXCLUDED.bar_text,
       newsletter_line = EXCLUDED.newsletter_line,
-      active = EXCLUDED.active
+      active = EXCLUDED.active,
+      product_slug = EXCLUDED.product_slug
   `;
 }
 
@@ -545,6 +579,7 @@ export type EntryWrite = {
   packageLabel: string;
   packageGrams: number | null;
   proteinGrams: number;
+  kcal: number | null;
   currency: Currency;
   priceLocal: number;
   checkedOn: string;
@@ -563,17 +598,17 @@ export async function upsertEntry(input: EntryWrite): Promise<void> {
         name = ${input.name}, store = ${input.store}, country = ${input.country},
         category = ${input.category}, package_label = ${input.packageLabel},
         package_grams = ${input.packageGrams}, protein_grams = ${input.proteinGrams},
-        currency = ${input.currency}, notes = ${input.notes}, updated_at = now()
+        kcal = ${input.kcal}, currency = ${input.currency}, notes = ${input.notes}, updated_at = now()
       WHERE id = ${entryId}
     `;
   } else {
     const inserted = (await sql`
       INSERT INTO entries (
         slug, name, store, country, category, package_label, package_grams,
-        protein_grams, currency, notes
+        protein_grams, kcal, currency, notes
       ) VALUES (
         ${input.slug}, ${input.name}, ${input.store}, ${input.country}, ${input.category},
-        ${input.packageLabel}, ${input.packageGrams}, ${input.proteinGrams}, ${input.currency}, ${input.notes}
+        ${input.packageLabel}, ${input.packageGrams}, ${input.proteinGrams}, ${input.kcal}, ${input.currency}, ${input.notes}
       ) RETURNING id
     `) as SqlRow[];
     entryId = num(inserted[0]?.id);

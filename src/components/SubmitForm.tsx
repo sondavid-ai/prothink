@@ -72,6 +72,7 @@ export function SubmitForm() {
           </select>
         </label>
         <Field label="Protein per package (g)" name="proteinGrams" type="number" step="0.01" required placeholder="72" />
+        <Field label="Calories in the package (optional)" name="kcal" type="number" step="0.01" placeholder="Leave blank if the label was not checked" />
       </div>
       <Field label="Receipt, photo, or product link" name="sourceUrl" type="url" required placeholder="https://" />
       <Field label="Your email (optional)" name="email" type="email" placeholder="you@email.com" />

@@ -3,53 +3,101 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { PriceChart } from "@/components/PriceChart";
+import { ShareButton } from "@/components/ShareButton";
 import { formatDate, formatGrams, formatMoney, formatProteinPerUsd } from "@/lib/format";
-import { getFood, recordPageview } from "@/lib/store";
-import { CATEGORY_LABEL, COUNTRY_LABEL } from "@/lib/types";
+import { applyGoal } from "@/lib/rank";
+import { getCatalog, recordPageview } from "@/lib/store";
+import { CATEGORY_LABEL, COUNTRY_LABEL, type Goal } from "@/lib/types";
 
 export const instant = false;
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const food = await getFood(slug);
-  if (!food) return { title: "Food" };
-  const description = `${formatProteinPerUsd(food.proteinPerUsd)} g of protein per US dollar at ${food.store}. ${food.packageLabel}, ${formatMoney(food.priceLocal, food.currency)}, ${formatGrams(food.proteinGrams)} g protein.`;
-  return { title: food.name, description, openGraph: { title: food.name, description } };
+function goalFrom(value: string | string[] | undefined): Goal {
+  const goal = Array.isArray(value) ? value[0] : value;
+  return goal === "cut" || goal === "bulk" ? goal : "all";
 }
 
-export default async function FoodPage({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const query = await searchParams;
+  const food = (await getCatalog()).entries.find((entry) => entry.slug === slug);
+  if (!food) return { title: "Food" };
+  const goal = goalFrom(query.goal);
+  const description = `${formatProteinPerUsd(food.proteinPerUsd)} g of protein per US dollar at ${food.store}. ${food.packageLabel}, ${formatMoney(food.priceLocal, food.currency)}, ${formatGrams(food.proteinGrams)} g protein.`;
+  return {
+    title: food.name,
+    description,
+    openGraph: {
+      title: food.name,
+      description,
+      images: [{ url: `/food/${slug}/opengraph-image/${goal}`, width: 1080, height: 1920 }],
+    },
+  };
+}
+
+export default async function FoodPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await connection();
   const { slug } = await params;
-  const food = await getFood(slug);
+  const query = await searchParams;
+  const catalog = await getCatalog();
+  const food = catalog.entries.find((entry) => entry.slug === slug);
   if (!food) notFound();
   await recordPageview(`/food/${food.slug}`);
+  const goal = goalFrom(query.goal);
+  const ranked = applyGoal(catalog.entries, goal, "proteinPerUsd").rows;
+  const place = ranked.findIndex((entry) => entry.slug === food.slug);
+  const goalBadge =
+    goal === "cut" && food.proteinPer100kcal != null
+      ? `${formatGrams(food.proteinPer100kcal)} g protein / 100 kcal`
+      : goal === "bulk" && food.kcalPerUsd != null
+        ? `${formatGrams(food.kcalPerUsd)} kcal per $1`
+        : null;
 
   return (
     <article>
-      <Link href="/" className="font-mono text-xs uppercase tracking-wide text-muted">
+      <Link href={goal === "all" ? "/" : `/?goal=${goal}`} className="font-mono text-xs uppercase tracking-wide text-muted">
         ← Back to the board
       </Link>
-      <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-        {food.store} · {COUNTRY_LABEL[food.country]} · {CATEGORY_LABEL[food.category]}
-      </p>
+      <div className="mt-4 flex items-start justify-between gap-3">
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+          {place >= 0 ? `#${place + 1} · ` : ""}
+          {food.store} · {COUNTRY_LABEL[food.country]} · {CATEGORY_LABEL[food.category]}
+        </p>
+        <ShareButton
+          title={`${food.name} on ProTh!nk`}
+          text={`${formatProteinPerUsd(food.proteinPerUsd)} g of protein per $1 at ${food.store}.`}
+        />
+      </div>
       <h1 className="mt-2 font-display text-4xl font-extrabold leading-none sm:text-5xl">{food.name}</h1>
       <div className="mt-5 inline-block bg-lime px-3 py-2">
         <div className="font-mono text-4xl font-semibold leading-none">{formatProteinPerUsd(food.proteinPerUsd)}</div>
         <div className="mt-1 font-mono text-xs uppercase tracking-wide">grams of protein per $1</div>
       </div>
-      <dl className="mt-6 grid grid-cols-2 gap-px border-2 border-ink bg-ink sm:grid-cols-4">
+      {goalBadge ? <p className="mt-3 inline-block border-2 border-ink bg-card px-2 py-1 font-mono text-xs uppercase tracking-wide">{goalBadge}</p> : null}
+      <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label="Package" value={food.packageLabel} />
         <Stat label="Shelf price" value={formatMoney(food.priceLocal, food.currency)} />
         <Stat label="In USD" value={formatMoney(food.priceUsd, "USD")} />
         <Stat label="Protein" value={`${formatGrams(food.proteinGrams)} g`} />
+        <Stat label="Calories" value={food.kcal == null ? "kcal not checked" : `${formatGrams(food.kcal)} kcal`} />
+        <Stat
+          label="Protein / 100 kcal"
+          value={food.proteinPer100kcal == null ? "kcal not checked" : `${formatGrams(food.proteinPer100kcal)} g`}
+        />
+        <Stat label="kcal per $1" value={food.kcalPerUsd == null ? "kcal not checked" : formatGrams(food.kcalPerUsd)} />
       </dl>
-      <p className="mt-4 text-sm text-muted">
-        Checked {formatDate(food.lastChecked)}. The USD figure uses the stored exchange rate, not a live quote.
-      </p>
+      <p className="mt-4 text-sm text-muted">Checked {formatDate(food.lastChecked)}.</p>
       <div className="mt-6">
         <PriceChart prices={food.prices} currency={food.currency} />
       </div>
@@ -81,7 +129,7 @@ export default async function FoodPage({ params }: { params: Promise<{ slug: str
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-card px-3 py-3">
+    <div className="border-2 border-ink bg-card px-3 py-3">
       <dt className="font-mono text-[10px] uppercase tracking-wide text-muted">{label}</dt>
       <dd className="mt-1 text-sm font-semibold">{value}</dd>
     </div>

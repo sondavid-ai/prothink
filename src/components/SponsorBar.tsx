@@ -9,7 +9,7 @@ function subscribe(onStoreChange: () => void) {
 }
 
 export function SponsorBar({ sponsor }: { sponsor: Sponsor }) {
-  const key = `prothink-sponsor-closed:${sponsor.slug}`;
+  const key = `prothink-sponsor-closed:${sponsor.slug}:${sponsor.weekStart}`;
   const dismissed = useSyncExternalStore(
     subscribe,
     () => window.localStorage.getItem(key) === "1",
