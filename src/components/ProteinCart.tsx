@@ -3,14 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildProteinCart } from "@/lib/cart";
 import { formatGrams, formatMoney } from "@/lib/format";
+import { LOCATION_EVENT, type LocationChoice } from "@/lib/location";
 import { COUNTRY_LABEL, type Country, type RankedEntry } from "@/lib/types";
-
-const FLAGS: Record<Country, string> = {
-  US: "🇺🇸 US",
-  UK: "🇬🇧 UK",
-  CA: "🇨🇦 CA",
-  PH: "🇵🇭 PH",
-};
 
 export function ProteinCartBuilder({
   entries,
@@ -18,22 +12,28 @@ export function ProteinCartBuilder({
   sponsorName,
 }: {
   entries: RankedEntry[];
-  initial: { budget: number; country: string; store: string };
+  initial: { budget: number; country: Country; store: string };
   sponsorName: string | null;
 }) {
   const [budget, setBudget] = useState(initial.budget > 0 ? initial.budget : 20);
-  const [country, setCountry] = useState(initial.country);
+  const [country, setCountry] = useState<Country>(initial.country);
   const [store, setStore] = useState(initial.store);
   const [copied, setCopied] = useState(false);
 
-  const stores = useMemo(() => {
-    const pool = country ? entries.filter((entry) => entry.country === country) : entries;
-    return [...new Set(pool.map((entry) => entry.store))].sort();
-  }, [country, entries]);
+  useEffect(() => {
+    function onLocation(event: Event) {
+      const detail = (event as CustomEvent<LocationChoice>).detail;
+      if (!detail) return;
+      setCountry(detail.country);
+      setStore(detail.store);
+    }
+    window.addEventListener(LOCATION_EVENT, onLocation);
+    return () => window.removeEventListener(LOCATION_EVENT, onLocation);
+  }, []);
 
   const cart = useMemo(() => {
     const pool = entries
-      .filter((entry) => (!country || entry.country === country) && (!store || entry.store === store))
+      .filter((entry) => entry.country === country && (!store || entry.store === store))
       .slice(0, 12);
     return buildProteinCart(pool, budget);
   }, [budget, country, entries, store]);
@@ -68,46 +68,10 @@ export function ProteinCartBuilder({
           className="mt-1 w-full border-2 border-ink bg-card px-3 py-3 font-mono text-2xl"
         />
       </label>
-      <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-        <button
-          type="button"
-          onClick={() => {
-            setCountry("");
-            setStore("");
-          }}
-          className={`shrink-0 border-2 border-ink px-3 py-2 text-sm font-medium ${country ? "bg-card" : "bg-ink text-lime"}`}
-        >
-          All
-        </button>
-        {(Object.keys(FLAGS) as Country[]).map((code) => (
-          <button
-            key={code}
-            type="button"
-            onClick={() => {
-              setCountry(code);
-              setStore("");
-            }}
-            className={`shrink-0 border-2 border-ink px-3 py-2 text-sm font-medium ${country === code ? "bg-ink text-lime" : "bg-card"}`}
-          >
-            {FLAGS[code]}
-          </button>
-        ))}
-      </div>
-      <label className="mt-3 block text-sm font-medium">
-        Store
-        <select
-          value={store}
-          onChange={(event) => setStore(event.target.value)}
-          className="mt-1 w-full border-2 border-ink bg-card px-3 py-3"
-        >
-          <option value="">All stores</option>
-          {stores.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <p className="mt-3 font-mono text-xs uppercase tracking-wide text-muted">
+        {COUNTRY_LABEL[country]}
+        {store ? ` · ${store}` : " · All stores"}
+      </p>
 
       {sponsorName ? (
         <p className="mt-4 border-2 border-ink bg-ink px-3 py-2 font-mono text-xs uppercase tracking-wide text-lime">
@@ -133,8 +97,7 @@ export function ProteinCartBuilder({
                 {line.quantity} × {line.entry.name}
               </p>
               <p className="mt-1 text-sm text-muted">
-                {line.entry.store}
-                {country ? "" : ` · ${COUNTRY_LABEL[line.entry.country]}`} · {formatMoney(line.entry.priceLocal, line.entry.currency)} each
+                {line.entry.store} · {formatMoney(line.entry.priceLocal, line.entry.currency)} each
               </p>
               <p className="mt-1 font-mono text-xs uppercase tracking-wide">
                 {formatGrams(line.entry.proteinGrams * line.quantity)} g protein · ${ (line.entry.priceUsd * line.quantity).toFixed(2) }

@@ -4,22 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { SignupForm } from "@/components/SignupForm";
 import { formatDate, formatGrams, formatMoney, formatProteinPerUsd } from "@/lib/format";
-import { applyGoal, formatMovement, type BiggestDrop, type Movement } from "@/lib/rank";
-import {
-  CATEGORY_LABEL,
-  COUNTRY_LABEL,
-  type Category,
-  type Country,
-  type Goal,
-  type RankedEntry,
-} from "@/lib/types";
-
-const COUNTRY_CHIP: Record<Country, string> = {
-  US: "🇺🇸 US",
-  UK: "🇬🇧 UK",
-  CA: "🇨🇦 CA",
-  PH: "🇵🇭 PH",
-};
+import { LOCATION_EVENT, type LocationChoice } from "@/lib/location";
+import { applyGoal, formatMovement, weeklyMovement, type Movement } from "@/lib/rank";
+import { CATEGORY_LABEL, COUNTRY_LABEL, type Category, type FxRate, type Goal, type RankedEntry } from "@/lib/types";
 
 type Filters = {
   q: string;
@@ -32,28 +19,28 @@ type Filters = {
 
 export function Leaderboard({
   entries,
+  fx,
+  today,
   initial,
-  movement,
-  biggestDrop,
   sponsorPick,
   sponsorName,
   subscriberProof,
 }: {
   entries: RankedEntry[];
+  fx: FxRate[];
+  today: string;
   initial: Filters;
-  movement: Record<string, Movement>;
-  biggestDrop: BiggestDrop | null;
   sponsorPick: RankedEntry | null;
   sponsorName: string | null;
   subscriberProof: number | null;
 }) {
   const [filters, setFilters] = useState<Filters>(initial);
   const [filtersOpen, setFiltersOpen] = useState(false);
-
-  const stores = useMemo(() => {
-    const pool = filters.country ? entries.filter((entry) => entry.country === filters.country) : entries;
-    return [...new Set(pool.map((entry) => entry.store))].sort();
-  }, [entries, filters.country]);
+  const movement = useMemo(
+    () => weeklyMovement(entries.filter((entry) => entry.country === filters.country), fx, today),
+    [entries, filters.country, fx, today],
+  );
+  const activePick = sponsorPick && sponsorPick.country === filters.country ? sponsorPick : null;
 
   const { visible, hiddenForMissingKcal } = useMemo(() => {
     const query = filters.q.trim().toLowerCase();
@@ -72,7 +59,7 @@ export function Leaderboard({
   useEffect(() => {
     const params = new URLSearchParams();
     if (filters.q) params.set("q", filters.q);
-    params.set("country", filters.country || "all");
+    params.set("country", filters.country || "US");
     if (filters.store) params.set("store", filters.store);
     if (filters.category) params.set("category", filters.category);
     if (filters.sort && filters.sort !== "proteinPerUsd") params.set("sort", filters.sort);
@@ -99,6 +86,16 @@ export function Leaderboard({
     return () => window.clearTimeout(handle);
   }, [filters, visible.length]);
 
+  useEffect(() => {
+    function onLocation(event: Event) {
+      const detail = (event as CustomEvent<LocationChoice>).detail;
+      if (!detail) return;
+      setFilters((current) => ({ ...current, country: detail.country, store: detail.store }));
+    }
+    window.addEventListener(LOCATION_EVENT, onLocation);
+    return () => window.removeEventListener(LOCATION_EVENT, onLocation);
+  }, []);
+
   function update(patch: Partial<Filters>) {
     setFilters((current) => {
       const next = { ...current, ...patch };
@@ -109,12 +106,12 @@ export function Leaderboard({
 
   const hero = visible[0];
   const goalQuery = filters.goal === "all" ? "" : `?goal=${filters.goal}`;
-  const filterCount = Number(Boolean(filters.category)) + Number(Boolean(filters.store)) + Number(filters.sort !== "proteinPerUsd");
+  const filterCount = Number(Boolean(filters.category)) + Number(filters.sort !== "proteinPerUsd");
   const cards: ReactNode[] = [];
   let sponsorPlaced = false;
   visible.forEach((entry, index) => {
-    if (index === 3 && sponsorPick && sponsorName) {
-      cards.push(<SponsoredPick key="sponsored-pick" entry={sponsorPick} sponsorName={sponsorName} />);
+    if (index === 3 && activePick && sponsorName) {
+      cards.push(<SponsoredPick key="sponsored-pick" entry={activePick} sponsorName={sponsorName} />);
       sponsorPlaced = true;
     }
     cards.push(
@@ -124,7 +121,7 @@ export function Leaderboard({
         rank={index + 1}
         goal={filters.goal}
         href={`/food/${entry.slug}${goalQuery}`}
-        movement={movement[entry.slug]}
+        movement={movement.bySlug[entry.slug]}
       />,
     );
     if (index === 4) {
@@ -140,18 +137,18 @@ export function Leaderboard({
       );
     }
   });
-  if (!sponsorPlaced && sponsorPick && sponsorName && visible.length >= 3) {
-    cards.push(<SponsoredPick key="sponsored-pick" entry={sponsorPick} sponsorName={sponsorName} />);
+  if (!sponsorPlaced && activePick && sponsorName && visible.length >= 3) {
+    cards.push(<SponsoredPick key="sponsored-pick" entry={activePick} sponsorName={sponsorName} />);
   }
 
   return (
     <div>
-      {biggestDrop ? (
-        <Link href={`/food/${biggestDrop.slug}`} className="mb-4 block border-2 border-ink bg-lime px-3 py-3">
+      {movement.biggestDrop ? (
+        <Link href={`/food/${movement.biggestDrop.slug}`} className="mb-4 block border-2 border-ink bg-lime px-3 py-3">
           <p className="font-mono text-[11px] uppercase tracking-[0.16em]">Biggest drop this week</p>
-          <p className="mt-1 font-display text-2xl font-bold leading-tight">{biggestDrop.name}</p>
+          <p className="mt-1 font-display text-2xl font-bold leading-tight">{movement.biggestDrop.name}</p>
           <p className="mt-1 font-mono text-sm">
-            −${Math.abs(biggestDrop.priceDeltaUsd).toFixed(2)} · {biggestDrop.store}
+            −${Math.abs(movement.biggestDrop.priceDeltaUsd).toFixed(2)} · {movement.biggestDrop.store}
           </p>
         </Link>
       ) : null}
@@ -166,7 +163,7 @@ export function Leaderboard({
         </Link>
       ) : null}
 
-      <div className="sticky top-16 z-10 -mx-4 border-b-2 border-ink bg-paper/95 px-4 py-3 backdrop-blur">
+      <div className="sticky top-[6.5rem] z-10 -mx-4 border-b-2 border-ink bg-paper/95 px-4 py-3 backdrop-blur">
         <div className="flex gap-2">
           <label className="sr-only" htmlFor="food-search">
             Search foods
@@ -185,16 +182,6 @@ export function Leaderboard({
           >
             Filters{filterCount ? ` ${filterCount}` : ""}
           </button>
-        </div>
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          <Chip active={!filters.country} onClick={() => update({ country: "" })}>
-            All
-          </Chip>
-          {(Object.keys(COUNTRY_CHIP) as Country[]).map((country) => (
-            <Chip key={country} active={filters.country === country} onClick={() => update({ country })}>
-              {COUNTRY_CHIP[country]}
-            </Chip>
-          ))}
         </div>
         <div className="mt-3 grid grid-cols-3 border-2 border-ink" role="group" aria-label="Goal">
           {(
@@ -274,21 +261,6 @@ export function Leaderboard({
                 </Chip>
               ))}
             </div>
-            <label className="mt-4 block text-sm font-medium">
-              Store
-              <select
-                value={filters.store}
-                onChange={(event) => update({ store: event.target.value })}
-                className="mt-1 w-full border-2 border-ink bg-card px-3 py-3"
-              >
-                <option value="">All stores</option>
-                {stores.map((store) => (
-                  <option key={store} value={store}>
-                    {store}
-                  </option>
-                ))}
-              </select>
-            </label>
             <label className="mt-4 block text-sm font-medium">
               Sort
               <select

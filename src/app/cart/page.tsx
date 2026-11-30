@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { ProteinCartBuilder } from "@/components/ProteinCart";
+import { asCountry, resolveStore, storesByCountry } from "@/lib/location";
 import { getActiveSponsor, getCatalog, recordPageview } from "@/lib/store";
 
 export const metadata: Metadata = {
@@ -27,9 +29,14 @@ async function CartBody({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await connection();
-  const params = await searchParams;
+  const [params, headerList] = await Promise.all([searchParams, headers()]);
   const [catalog, sponsor] = await Promise.all([getCatalog(), getActiveSponsor()]);
   await recordPageview("/cart");
+  const country = asCountry(headerList.get("x-prothink-country")) ?? "US";
+  const store = resolveStore({
+    param: headerList.get("x-prothink-store"),
+    available: storesByCountry(catalog.entries)[country],
+  });
   const one = (key: string) => {
     const value = params[key];
     return Array.isArray(value) ? value[0] || "" : value || "";
@@ -48,8 +55,8 @@ async function CartBody({
           sponsorName={sponsor?.active ? sponsor.name : null}
           initial={{
             budget: Number.isFinite(budget) && budget > 0 ? budget : 20,
-            country: one("country"),
-            store: one("store"),
+            country,
+            store,
           }}
         />
       </div>

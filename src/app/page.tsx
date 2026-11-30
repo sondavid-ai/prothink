@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import { HowWeCalculate } from "@/components/HowWeCalculate";
 import { Leaderboard } from "@/components/Leaderboard";
-import { countryFromIp, weeklyMovement } from "@/lib/rank";
+import { asCountry, resolveStore, storesByCountry } from "@/lib/location";
 import { getActiveSponsor, getCatalog, getPublicStats, recordPageview } from "@/lib/store";
 import type { Goal } from "@/lib/types";
 
@@ -33,16 +33,15 @@ async function HomeBoard({
     const value = params[key];
     return Array.isArray(value) ? value[0] || "" : value || "";
   };
-  const requestedCountry = one("country");
-  const country =
-    requestedCountry === "all"
-      ? ""
-      : requestedCountry || countryFromIp(headerList.get("x-vercel-ip-country"));
+  const country = asCountry(headerList.get("x-prothink-country")) ?? "US";
+  const store = resolveStore({
+    param: headerList.get("x-prothink-store"),
+    available: storesByCountry(catalog.entries)[country],
+  });
   const goalParam = one("goal");
   const goal: Goal = goalParam === "cut" || goalParam === "bulk" ? goalParam : "all";
   const today = new Date().toISOString().slice(0, 10);
-  const movement = weeklyMovement(catalog.entries, catalog.fx, today);
-  const sponsorPick =
+  const sponsorProduct =
     sponsor?.active && sponsor.productSlug
       ? (catalog.entries.find((entry) => entry.slug === sponsor.productSlug) ?? null)
       : null;
@@ -61,15 +60,15 @@ async function HomeBoard({
       <div className="mt-6">
         <Leaderboard
           entries={catalog.entries}
-          movement={movement.bySlug}
-          biggestDrop={movement.biggestDrop}
-          sponsorPick={sponsorPick}
-          sponsorName={sponsorPick ? sponsor?.name ?? null : null}
+          fx={catalog.fx}
+          today={today}
+          sponsorPick={sponsorProduct}
+          sponsorName={sponsorProduct ? sponsor?.name ?? null : null}
           subscriberProof={proof}
           initial={{
             q: one("q"),
             country,
-            store: one("store"),
+            store,
             category: one("category"),
             sort: one("sort") || "proteinPerUsd",
             goal,

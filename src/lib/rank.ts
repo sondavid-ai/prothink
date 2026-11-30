@@ -195,8 +195,3 @@ export function fxAsOf(rates: FxRate[]): string {
   return rates.reduce((latest, rate) => (rate.asOf > latest ? rate.asOf : latest), rates[0]?.asOf ?? "");
 }
 
-export function countryFromIp(code: string | null | undefined): string {
-  if (code === "US" || code === "CA" || code === "PH") return code;
-  if (code === "GB") return "UK";
-  return "";
-}

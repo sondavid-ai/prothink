@@ -4,10 +4,14 @@ import { IBM_Plex_Mono, Outfit, Syne } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { headers } from "next/headers";
+import { LocationButton } from "@/components/LocationButton";
 import { SignupForm } from "@/components/SignupForm";
 import { SponsorBar } from "@/components/SponsorBar";
 import { siteUrl } from "@/lib/format";
-import { getActiveSponsor } from "@/lib/store";
+import { asCountry, resolveStore, storesByCountry } from "@/lib/location";
+import { getActiveSponsor, getCatalog } from "@/lib/store";
+import type { Country } from "@/lib/types";
 import "./globals.css";
 
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
@@ -47,15 +51,20 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to the board
         </a>
         <header className="sticky top-0 z-20 border-b-2 border-ink bg-paper/95 backdrop-blur">
-          <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
+          <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
             <Link href="/" className="font-display text-2xl font-extrabold tracking-tight">
               ProTh<span className="text-coral">!</span>nk
             </Link>
-            <nav className="flex items-center gap-4 text-sm font-semibold">
+            <nav className="flex items-center gap-3 text-sm font-semibold">
               <Link href="/cart">Cart</Link>
               <Link href="/submit">Submit</Link>
               <Link href="/sponsor">Sponsor</Link>
             </nav>
+          </div>
+          <div className="mx-auto flex max-w-5xl px-4 pb-2">
+            <Suspense fallback={<div className="h-9 w-36 border-2 border-ink/20 bg-card" />}>
+              <LiveLocation />
+            </Suspense>
           </div>
         </header>
         <Suspense fallback={null}>
@@ -86,6 +95,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </body>
     </html>
   );
+}
+
+async function LiveLocation() {
+  await connection();
+  const [headerList, catalog] = await Promise.all([headers(), getCatalog()]);
+  const grouped = storesByCountry(catalog.entries);
+  const country = asCountry(headerList.get("x-prothink-country")) ?? "US";
+  const available = grouped[country as Country];
+  const store = resolveStore({ param: headerList.get("x-prothink-store"), available });
+  return <LocationButton key={`${country}:${store}`} country={country} store={store} storesByCountry={grouped} />;
 }
 
 async function LiveSponsorBar() {
