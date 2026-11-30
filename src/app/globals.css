@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-paper: #f3f0e6;
+  --color-ink: #141414;
+  --color-lime: #dff25a;
+  --color-coral: #ff4b2b;
+  --color-card: #fffdf8;
+  --color-muted: #5c574e;
+  --font-sans: var(--font-outfit);
+  --font-display: var(--font-syne);
+  --font-mono: var(--font-plex);
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+body {
+  min-height: 100%;
+  background:
+    radial-gradient(circle at 100% 0%, rgb(223 242 90 / 55%), transparent 28rem),
+    var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-outfit), sans-serif;
+}
+
+::selection {
+  background: #dff25a;
+  color: #141414;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #141414;
+  outline-offset: 2px;
+}
+
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
