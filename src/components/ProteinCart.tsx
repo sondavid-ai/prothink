@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { buildProteinCart } from "@/lib/cart";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { buildProteinCart, DEFAULT_BUDGET } from "@/lib/cart";
 import { formatGrams, formatMoney } from "@/lib/format";
 import { LOCATION_EVENT, type LocationChoice } from "@/lib/location";
-import { COUNTRY_LABEL, type Country, type RankedEntry } from "@/lib/types";
+import { COUNTRY_LABEL, USUAL_CURRENCY, type Country, type RankedEntry } from "@/lib/types";
 
 export function ProteinCartBuilder({
   entries,
@@ -15,15 +15,20 @@ export function ProteinCartBuilder({
   initial: { budget: number; country: Country; store: string };
   sponsorName: string | null;
 }) {
-  const [budget, setBudget] = useState(initial.budget > 0 ? initial.budget : 20);
+  const [budget, setBudget] = useState(initial.budget > 0 ? initial.budget : DEFAULT_BUDGET[initial.country]);
   const [country, setCountry] = useState<Country>(initial.country);
   const [store, setStore] = useState(initial.store);
   const [copied, setCopied] = useState(false);
+  const countryRef = useRef(initial.country);
 
   useEffect(() => {
     function onLocation(event: Event) {
       const detail = (event as CustomEvent<LocationChoice>).detail;
       if (!detail) return;
+      if (detail.country !== countryRef.current) {
+        countryRef.current = detail.country;
+        setBudget(DEFAULT_BUDGET[detail.country]);
+      }
       setCountry(detail.country);
       setStore(detail.store);
     }
@@ -31,12 +36,13 @@ export function ProteinCartBuilder({
     return () => window.removeEventListener(LOCATION_EVENT, onLocation);
   }, []);
 
+  const currency = USUAL_CURRENCY[country];
   const cart = useMemo(() => {
     const pool = entries
-      .filter((entry) => entry.country === country && (!store || entry.store === store))
+      .filter((entry) => entry.country === country && entry.currency === currency && (!store || entry.store === store))
       .slice(0, 12);
     return buildProteinCart(pool, budget);
-  }, [budget, country, entries, store]);
+  }, [budget, country, currency, entries, store]);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -58,7 +64,7 @@ export function ProteinCartBuilder({
   return (
     <div>
       <label className="block text-sm font-medium">
-        Budget in USD
+        Budget in {currency === "GBP" ? "£" : currency === "CAD" ? "CA$" : currency === "PHP" ? "₱" : "$"}
         <input
           type="number"
           min="1"
@@ -84,7 +90,9 @@ export function ProteinCartBuilder({
           <p className="font-mono text-[11px] uppercase tracking-wide">Protein in the cart</p>
           <p className="font-mono text-4xl font-semibold leading-none">{formatGrams(cart.proteinGrams)} g</p>
         </div>
-        <p className="font-mono text-sm">${cart.spentUsd.toFixed(2)} of ${cart.budgetUsd.toFixed(0)}</p>
+        <p className="font-mono text-sm">
+          {formatMoney(cart.spent, currency)} of {formatMoney(cart.budget, currency)}
+        </p>
       </div>
 
       {cart.lines.length === 0 ? (
@@ -100,7 +108,7 @@ export function ProteinCartBuilder({
                 {line.entry.store} · {formatMoney(line.entry.priceLocal, line.entry.currency)} each
               </p>
               <p className="mt-1 font-mono text-xs uppercase tracking-wide">
-                {formatGrams(line.entry.proteinGrams * line.quantity)} g protein · ${ (line.entry.priceUsd * line.quantity).toFixed(2) }
+                {formatGrams(line.entry.proteinGrams * line.quantity)} g protein · {formatMoney(line.entry.priceLocal * line.quantity, line.entry.currency)}
               </p>
             </li>
           ))}
@@ -111,7 +119,7 @@ export function ProteinCartBuilder({
         {copied ? "Link copied" : "Copy cart link"}
       </button>
       <p className="mt-3 text-sm text-muted">
-        Built from the top 12 foods in this country and store, three packs max, using the last checked shelf price in USD.
+        Built from the top 12 foods in this country and store, three packs max, using the last checked shelf price.
       </p>
     </div>
   );

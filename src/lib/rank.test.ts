@@ -182,7 +182,25 @@ test("a twenty dollar cart spends the best protein per dollar first", () => {
   const cart = buildProteinCart(ranked, 20);
   assert.equal(cart.lines[0]?.entry.slug, "best");
   assert.equal(cart.lines[0]?.quantity, 2);
-  assert.equal(cart.spentUsd, 16);
+  assert.equal(cart.spent, 16);
   assert.equal(cart.proteinGrams, 80);
   assert.equal(cart.lines.some((line) => line.entry.slug === "too-big"), false);
+});
+
+test("a peso budget spends the shelf price", () => {
+  const ranked = rankEntries(
+    [
+      food({
+        slug: "can",
+        country: "PH",
+        currency: "PHP",
+        proteinGrams: 20,
+        prices: [{ priceLocal: 50, currency: "PHP", checkedOn: "2026-11-01", sourceUrl: "https://example.com/a" }],
+      }),
+    ],
+    [...rates, { currency: "PHP", usdPerUnit: 0.02, asOf: "2026-11-30", source: "test" }],
+  );
+  const cart = buildProteinCart(ranked, 100);
+  assert.equal(cart.lines[0]?.quantity, 2);
+  assert.equal(cart.spent, 100);
 });

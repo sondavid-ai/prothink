@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { ProteinCartBuilder } from "@/components/ProteinCart";
+import { DEFAULT_BUDGET } from "@/lib/cart";
 import { asCountry, resolveStore, storesByCountry } from "@/lib/location";
 import { getActiveSponsor, getCatalog, recordPageview } from "@/lib/store";
 
@@ -54,7 +55,7 @@ async function CartBody({
           entries={catalog.entries}
           sponsorName={sponsor?.active ? sponsor.name : null}
           initial={{
-            budget: Number.isFinite(budget) && budget > 0 ? budget : 20,
+            budget: Number.isFinite(budget) && budget > 0 ? budget : DEFAULT_BUDGET[country],
             country,
             store,
           }}

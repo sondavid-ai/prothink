@@ -80,7 +80,7 @@ async function IssueBody() {
                 <Link href={`/food/${entry.slug}`} className="font-semibold underline">
                   {entry.name}
                 </Link>{" "}
-                at {entry.store}: {fell ? "down" : "up"} ${Math.abs(change.priceDeltaUsd).toFixed(2)},{" "}
+                at {entry.store}: {fell ? "down" : "up"} {formatMoney(Math.abs(change.priceDeltaLocal), change.currency)},{" "}
                 {change.rankDelta > 0 ? `up ${change.rankDelta}` : change.rankDelta < 0 ? `down ${Math.abs(change.rankDelta)}` : "same rank"}.
               </li>
             );

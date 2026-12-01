@@ -1,4 +1,5 @@
-import type { CatalogEntry, FxRate, Goal, RankedEntry } from "./types";
+import { formatMoney } from "./format";
+import type { CatalogEntry, Currency, FxRate, Goal, RankedEntry } from "./types";
 
 export function latestRates(rates: FxRate[]): Map<string, FxRate> {
   const map = new Map<string, FxRate>();
@@ -71,6 +72,8 @@ export function rankEntries(entries: CatalogEntry[], rates: FxRate[], asOf?: str
 export type Movement = {
   rankDelta: number;
   priceDeltaUsd: number;
+  priceDeltaLocal: number;
+  currency: Currency;
 };
 
 export type BiggestDrop = {
@@ -78,6 +81,8 @@ export type BiggestDrop = {
   name: string;
   store: string;
   priceDeltaUsd: number;
+  priceDeltaLocal: number;
+  currency: Currency;
 };
 
 /** Rank and USD price versus the price that was already checked 7 days before `today`. */
@@ -96,7 +101,9 @@ export function weeklyMovement(
     rates,
     priorDate,
   );
-  const priorRank = new Map(priorRanked.map((entry, index) => [entry.slug, { rank: index + 1, priceUsd: entry.priceUsd }]));
+  const priorRank = new Map(
+    priorRanked.map((entry, index) => [entry.slug, { rank: index + 1, priceUsd: entry.priceUsd, priceLocal: entry.priceLocal }]),
+  );
   const bySlug: Record<string, Movement> = {};
   let biggestDrop: BiggestDrop | null = null;
 
@@ -106,6 +113,8 @@ export function weeklyMovement(
     const movement = {
       rankDelta: prior.rank - (index + 1),
       priceDeltaUsd: entry.priceUsd - prior.priceUsd,
+      priceDeltaLocal: entry.priceLocal - prior.priceLocal,
+      currency: entry.currency,
     };
     if (movement.rankDelta === 0 && Math.abs(movement.priceDeltaUsd) < 0.005) return;
     bySlug[entry.slug] = movement;
@@ -115,6 +124,8 @@ export function weeklyMovement(
         name: entry.name,
         store: entry.store,
         priceDeltaUsd: movement.priceDeltaUsd,
+        priceDeltaLocal: movement.priceDeltaLocal,
+        currency: entry.currency,
       };
     }
   });
@@ -125,8 +136,8 @@ export function weeklyMovement(
 export function formatMovement(movement: Movement): string {
   const rank =
     movement.rankDelta > 0 ? `▲${movement.rankDelta}` : movement.rankDelta < 0 ? `▼${Math.abs(movement.rankDelta)}` : "";
-  const sign = movement.priceDeltaUsd < 0 ? "−" : "+";
-  const price = `${sign}$${Math.abs(movement.priceDeltaUsd).toFixed(2)}`;
+  const sign = movement.priceDeltaLocal < 0 ? "−" : "+";
+  const price = `${sign}${formatMoney(Math.abs(movement.priceDeltaLocal), movement.currency)}`;
   return rank ? `${rank} · ${price}` : price;
 }
 

@@ -34,11 +34,11 @@ export async function POST(request: Request) {
   if (!(COUNTRIES as readonly string[]).includes(country)) return NextResponse.json({ error: "Pick a country." }, { status: 400 });
   if (!(CATEGORIES as readonly string[]).includes(category)) return NextResponse.json({ error: "Pick a category." }, { status: 400 });
   if (!(CURRENCIES as readonly string[]).includes(currency)) return NextResponse.json({ error: "Pick a currency." }, { status: 400 });
-  if (!packageLabel || packageLabel.length > 80) return NextResponse.json({ error: "Add the package size." }, { status: 400 });
+  if (!packageLabel || packageLabel.length > 80) return NextResponse.json({ error: "Add the whole pack net weight." }, { status: 400 });
   if (!Number.isFinite(priceLocal) || priceLocal <= 0) return NextResponse.json({ error: "Add a price above zero." }, { status: 400 });
   if (!Number.isFinite(proteinGrams) || proteinGrams <= 0) return NextResponse.json({ error: "Add the protein grams on the package." }, { status: 400 });
   if (packageGrams != null && (!Number.isFinite(packageGrams) || packageGrams <= 0)) {
-    return NextResponse.json({ error: "Package grams should be a positive number." }, { status: 400 });
+    return NextResponse.json({ error: "The whole pack weight should be a positive number." }, { status: 400 });
   }
   if (kcal != null && (!Number.isFinite(kcal) || kcal <= 0)) {
     return NextResponse.json({ error: "Calories should be a positive number from the label, or left blank." }, { status: 400 });

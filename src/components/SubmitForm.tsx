@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { packageKcal, packageProtein, type BarcodeProduct } from "@/lib/barcode";
 import { scanFiles } from "@/lib/scan-ocr";
 import type { ShelfParse } from "@/lib/scan-parse";
+import { LOCATION_EVENT, type LocationChoice } from "@/lib/location";
 import { CATEGORY_LABEL, COUNTRY_LABEL, USUAL_CURRENCY, type Category, type Country, type Currency } from "@/lib/types";
 
 type BoardHit = {
@@ -20,9 +21,21 @@ type BoardHit = {
   kcal: number | null;
 };
 
-export function SubmitForm({ defaultStore = "" }: { defaultStore?: string }) {
-  const [country, setCountry] = useState<Country>("US");
-  const [currency, setCurrency] = useState<Currency>("USD");
+export function SubmitForm({
+  defaultCountry,
+  defaultStore = "",
+  stores,
+}: {
+  defaultCountry: Country;
+  defaultStore?: string;
+  stores: Record<Country, string[]>;
+}) {
+  const startingStore = storeStart(defaultCountry, defaultStore, stores);
+  const [country, setCountry] = useState<Country>(defaultCountry);
+  const [currency, setCurrency] = useState<Currency>(USUAL_CURRENCY[defaultCountry]);
+  const [storeChoice, setStoreChoice] = useState(startingStore.choice);
+  const [otherStore, setOtherStore] = useState(startingStore.other);
+  const siteCountry = useRef(defaultCountry);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [packageLabel, setPackageLabel] = useState("");
@@ -44,6 +57,24 @@ export function SubmitForm({ defaultStore = "" }: { defaultStore?: string }) {
   const [board, setBoard] = useState<BoardHit | null>(null);
   const [status, setStatus] = useState<"idle" | "saving" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    function onLocation(event: Event) {
+      const detail = (event as CustomEvent<LocationChoice>).detail;
+      if (!detail) return;
+      siteCountry.current = detail.country;
+      setCountry(detail.country);
+      setCurrency((current) => (scanned ? current : USUAL_CURRENCY[detail.country]));
+      if (detail.store && stores[detail.country].includes(detail.store)) {
+        setStoreChoice(detail.store);
+        setOtherStore("");
+      } else if (storeChoice !== "other" && storeChoice && !stores[detail.country].includes(storeChoice)) {
+        setStoreChoice("");
+      }
+    }
+    window.addEventListener(LOCATION_EVENT, onLocation);
+    return () => window.removeEventListener(LOCATION_EVENT, onLocation);
+  }, [scanned, storeChoice, stores]);
 
   async function onScan(kind: "price" | "label", file: File | null) {
     if (!file) return;
@@ -100,8 +131,12 @@ export function SubmitForm({ defaultStore = "" }: { defaultStore?: string }) {
     setStatus("done");
     setMessage(body.message || "Sent to the review queue.");
     form.reset();
-    setCountry("US");
-    setCurrency("USD");
+    const home = siteCountry.current;
+    const again = storeStart(home, "", stores);
+    setCountry(home);
+    setCurrency(USUAL_CURRENCY[home]);
+    setStoreChoice(again.choice);
+    setOtherStore(again.other);
     setName("");
     setPrice("");
     setPackageLabel("");
@@ -227,9 +262,32 @@ export function SubmitForm({ defaultStore = "" }: { defaultStore?: string }) {
       ) : (
         <p className="text-sm text-muted">On a phone, the scan buttons open the camera. You can also type everything.</p>
       )}
-      <Field label="Food" name="name" required placeholder="Great Value cottage cheese" value={name} onChange={setName} warn={low.has("name")} />
+      <Field label="Food" name="name" required placeholder="Name on the package" value={name} onChange={setName} warn={low.has("name")} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Store" name="store" required placeholder="Walmart" defaultValue={defaultStore} />
+        <div>
+          <label className="block text-sm font-medium">
+            Store
+            <select
+              value={storeChoice}
+              required={storeChoice !== "other"}
+              onChange={(event) => setStoreChoice(event.target.value)}
+              className="mt-1 w-full border-2 border-ink bg-card px-3 py-3"
+            >
+              <option value="">Choose a store</option>
+              {stores[country].map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+              <option value="other">Another store</option>
+            </select>
+          </label>
+          {storeChoice === "other" ? (
+            <Field label="Store name" name="store" required placeholder="The store on the receipt" value={otherStore} onChange={setOtherStore} />
+          ) : (
+            <input type="hidden" name="store" value={storeChoice} />
+          )}
+        </div>
         <label className="block text-sm font-medium">
           Country
           <select
@@ -239,6 +297,7 @@ export function SubmitForm({ defaultStore = "" }: { defaultStore?: string }) {
               const next = event.target.value as Country;
               setCountry(next);
               if (!scanned) setCurrency(USUAL_CURRENCY[next]);
+              if (storeChoice !== "other" && storeChoice && !stores[next].includes(storeChoice)) setStoreChoice("");
             }}
             className="mt-1 w-full border-2 border-ink bg-card px-3 py-3"
           >
@@ -261,11 +320,30 @@ export function SubmitForm({ defaultStore = "" }: { defaultStore?: string }) {
         </select>
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Package size" name="packageLabel" required placeholder="500 g" value={packageLabel} onChange={setPackageLabel} warn={low.has("packageLabel")} />
-        <Field label="Package grams (optional)" name="packageGrams" type="number" step="0.01" placeholder="500" value={packageGrams} onChange={setPackageGrams} warn={low.has("packageGrams")} />
+        <Field
+          label="Whole pack net weight (g or ml)"
+          name="packageLabel"
+          required
+          placeholder="155 g"
+          hint="The total weight printed on the package, e.g. 155 g for a can of tuna, not one serving."
+          value={packageLabel}
+          onChange={setPackageLabel}
+          warn={low.has("packageLabel")}
+        />
+        <Field
+          label="Whole pack as a number (g or ml)"
+          name="packageGrams"
+          type="number"
+          step="0.01"
+          placeholder="155"
+          hint="The number only, so 155 for that can. Leave it blank if the pack is a count, like 12 eggs."
+          value={packageGrams}
+          onChange={setPackageGrams}
+          warn={low.has("packageGrams")}
+        />
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Price" name="priceLocal" type="number" step="0.01" required placeholder="1.67" value={price} onChange={setPrice} warn={low.has("priceLocal")} />
+        <Field label="Price" name="priceLocal" type="number" step="0.01" required placeholder="Shelf price" value={price} onChange={setPrice} warn={low.has("priceLocal")} />
         <label className="block text-sm font-medium">
           Currency
           {low.has("currency") ? <Warn /> : null}
@@ -281,7 +359,7 @@ export function SubmitForm({ defaultStore = "" }: { defaultStore?: string }) {
             <option value="PHP">PHP</option>
           </select>
         </label>
-        <Field label="Protein per package (g)" name="proteinGrams" type="number" step="0.01" required placeholder="72" value={protein} onChange={setProtein} warn={low.has("proteinGrams")} />
+        <Field label="Protein in the whole pack (g)" name="proteinGrams" type="number" step="0.01" required placeholder="Grams in the whole pack" value={protein} onChange={setProtein} warn={low.has("proteinGrams")} />
         <Field label="Calories in the package (optional)" name="kcal" type="number" step="0.01" placeholder="Leave blank if the label was not checked" value={kcal} onChange={setKcal} warn={low.has("kcal")} />
       </div>
       <Field label="Receipt, photo, or product link" name="sourceUrl" type="url" required={!scanned && !barcode} placeholder="https://" value={sourceUrl} onChange={setSourceUrl} />
@@ -305,6 +383,13 @@ export function SubmitForm({ defaultStore = "" }: { defaultStore?: string }) {
       <p className="text-sm text-muted">This does not go live. A reviewer checks the label and the price first.</p>
     </form>
   );
+}
+
+function storeStart(country: Country, preset: string, stores: Record<Country, string[]>) {
+  const known = stores[country] ?? [];
+  if (preset && known.includes(preset)) return { choice: preset, other: "" };
+  if (preset) return { choice: "other", other: preset };
+  return { choice: "", other: "" };
 }
 
 function ScanButton({ id, label, onFile }: { id: string; label: string; onFile: (file: File | null) => void }) {
@@ -339,6 +424,7 @@ function Field({
   value,
   onChange,
   warn,
+  hint,
 }: {
   label: string;
   name: string;
@@ -350,6 +436,7 @@ function Field({
   value?: string;
   onChange?: (value: string) => void;
   warn?: boolean;
+  hint?: string;
 }) {
   const controlled = value != null && onChange != null;
   return (
@@ -368,6 +455,7 @@ function Field({
         min={type === "number" ? "0" : undefined}
         className={`mt-1 w-full border-2 bg-card px-3 py-3 font-normal ${warn ? "border-coral" : "border-ink"}`}
       />
+      {hint ? <span className="mt-1 block text-xs font-normal text-muted">{hint}</span> : null}
     </label>
   );
 }

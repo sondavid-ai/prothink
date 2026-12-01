@@ -67,13 +67,13 @@ async function SponsorBody() {
         <div className="mt-3 border-2 border-ink bg-card p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Placement preview · newsletter slot</p>
           <p className="mt-2 font-display text-xl font-bold">This week&apos;s top 5</p>
-          <p className="mt-2 text-sm">1. The leading food, with its real grams per dollar.</p>
+          <p className="mt-2 text-sm">1. The leading food, with its real grams per that country&apos;s unit.</p>
           <p className="mt-3 border-t-2 border-ink pt-3 text-sm">Sponsored by: your line goes here.</p>
         </div>
         <div className="mt-3 border-2 border-ink bg-lime p-4">
           <p className="font-mono text-[10px] uppercase tracking-[0.16em]">Placement preview · sponsored pick</p>
           <p className="mt-2 font-display text-xl font-bold">Your ranked product</p>
-          <p className="mt-1 text-sm">Sits at position 4, and only after the product is on the board. The g/$1 is the board&apos;s number.</p>
+          <p className="mt-1 text-sm">Sits at position 4, and only after the product is on the board. The grams on the card are the board&apos;s number.</p>
         </div>
 
         <ul className="mt-6 space-y-2 text-sm">

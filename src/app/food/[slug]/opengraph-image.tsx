@@ -4,7 +4,7 @@ import { applyGoal } from "@/lib/rank";
 import { getCatalog } from "@/lib/store";
 import type { Goal } from "@/lib/types";
 
-export const alt = "Protein per dollar, ranked";
+export const alt = "Cheapest protein, ranked";
 export const size = { width: 1080, height: 1920 };
 export const contentType = "image/png";
 
@@ -49,7 +49,7 @@ export default async function FoodShareImage({
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 36, letterSpacing: 3 }}>PROTH!NK</div>
           <div style={{ display: "flex", marginTop: 28, fontSize: 42 }}>
-            {place >= 0 ? `#${place + 1}` : "Protein per dollar"}
+            {place >= 0 ? `#${place + 1}` : "Cheapest protein"}
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
@@ -70,7 +70,7 @@ export default async function FoodShareImage({
           <div style={{ display: "flex", fontSize: 36 }}>
             {food ? `${formatMoney(food.priceLocal, food.currency)} · ${food.store}` : ""}
           </div>
-          <div style={{ display: "flex", marginTop: 24, fontSize: 32 }}>protein per dollar, ranked</div>
+          <div style={{ display: "flex", marginTop: 24, fontSize: 32 }}>cheapest protein, ranked</div>
         </div>
       </div>
     ),

@@ -4,9 +4,10 @@ import { connection } from "next/server";
 import { BoardHeadline } from "@/components/BoardHeadline";
 import { HowWeCalculate } from "@/components/HowWeCalculate";
 import { Leaderboard } from "@/components/Leaderboard";
+import { formatGrams, formatMoney, formatProteinPerUsd, perLocal, unitLabel } from "@/lib/format";
 import { asCountry, resolveStore, storesByCountry } from "@/lib/location";
 import { getActiveSponsor, getCatalog, getPublicStats, recordPageview } from "@/lib/store";
-import type { Goal } from "@/lib/types";
+import { COUNTRIES, type Country, type Goal } from "@/lib/types";
 
 export default function HomePage({
   searchParams,
@@ -52,7 +53,7 @@ async function HomeBoard({
     <div>
       <BoardHeadline country={country} />
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <HowWeCalculate fxAsOf={catalog.fxAsOf} />
+        <HowWeCalculate fxAsOf={catalog.fxAsOf} country={country} examples={calcExamples(catalog.entries)} />
         {catalog.notice ? <p className="text-sm text-muted">{catalog.notice}</p> : null}
       </div>
       <div className="mt-6">
@@ -76,6 +77,26 @@ async function HomeBoard({
       </div>
     </div>
   );
+}
+
+function calcExamples(entries: { country: Country; name: string; store: string; proteinGrams: number; priceLocal: number; priceUsd: number; proteinPerUsd: number; currency: "USD" | "GBP" | "CAD" | "PHP" }[]) {
+  return Object.fromEntries(
+    COUNTRIES.map((code) => {
+      const entry = entries.find((item) => item.country === code);
+      if (!entry) return [code, null];
+      return [
+        code,
+        {
+          name: entry.name,
+          store: entry.store,
+          protein: formatGrams(entry.proteinGrams),
+          price: formatMoney(entry.priceLocal, entry.currency),
+          score: formatProteinPerUsd(perLocal(entry.proteinPerUsd, entry)),
+          unit: unitLabel(entry.currency),
+        },
+      ];
+    }),
+  ) as Record<Country, { name: string; store: string; protein: string; price: string; score: string; unit: string } | null>;
 }
 
 function BoardSkeleton() {

@@ -1,4 +1,4 @@
-import { formatGrams, formatMoney, formatProteinPerUsd, siteUrl } from "./format";
+import { formatGrams, formatMoney, formatProteinPerUsd, perLocal, siteUrl, unitLabel } from "./format";
 import { weeklyMovement } from "./rank";
 import type { FxRate, RankedEntry, Sponsor } from "./types";
 
@@ -69,7 +69,7 @@ export function buildDigest(
   rates: FxRate[] = [],
 ): Digest {
   const top = entries.slice(0, 5).map((entry, index) => ({
-    line: `${index + 1}. ${entry.name} · ${entry.store} · ${formatProteinPerUsd(entry.proteinPerUsd)} g/$ · ${formatGrams(entry.proteinGrams)} g for ${formatMoney(entry.priceLocal, entry.currency)}`,
+    line: `${index + 1}. ${entry.name} · ${entry.store} · ${formatProteinPerUsd(perLocal(entry.proteinPerUsd, entry))} g per ${unitLabel(entry.currency)} · ${formatGrams(entry.proteinGrams)} g for ${formatMoney(entry.priceLocal, entry.currency)}`,
     href: `${siteUrl()}/food/${entry.slug}`,
   }));
   const leader = entries[0];
@@ -79,11 +79,11 @@ export function buildDigest(
     (sponsor ? `Sponsored by ${sponsor.name}.` : "Sponsored by: this line is open. $25 a week.");
   return {
     subject: drop
-      ? `ProTh!nk: ${drop.name} dropped $${Math.abs(drop.priceDeltaUsd).toFixed(2)} this week`
+      ? `ProTh!nk: ${drop.name} dropped ${formatMoney(Math.abs(drop.priceDeltaLocal), drop.currency)} this week`
       : leader
-        ? `ProTh!nk: ${formatProteinPerUsd(leader.proteinPerUsd)} g of protein per dollar`
-        : "ProTh!nk: this week's protein per dollar",
-    preview: leader ? `${leader.name} at ${leader.store} is leading the board.` : "The weekly protein-per-dollar board.",
+        ? `ProTh!nk: ${formatProteinPerUsd(perLocal(leader.proteinPerUsd, leader))} g of protein per ${unitLabel(leader.currency)}`
+        : "ProTh!nk: this week's cheapest protein",
+    preview: leader ? `${leader.name} at ${leader.store} is leading the board.` : "The weekly cheapest-protein board.",
     top,
     moves: priceMoves(entries),
     meal: mealFor(date),

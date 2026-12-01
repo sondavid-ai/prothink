@@ -29,7 +29,7 @@ export function WeeklyDigest({
             ProTh!nk
           </Text>
           <Heading style={{ fontSize: "28px", lineHeight: "1.15", margin: "0 0 8px", color: "#141414" }}>
-            Protein per dollar, this week.
+            Cheapest protein, this week.
           </Heading>
           <Text style={{ fontSize: "16px", lineHeight: "1.5", color: "#141414", margin: "0 0 20px" }}>
             Five foods leading the board. Prices are checked shelf listings, converted with the stored FX table, not a live feed.

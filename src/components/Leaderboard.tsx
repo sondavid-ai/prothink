@@ -182,7 +182,7 @@ export function Leaderboard({
           <p className="font-mono text-[11px] uppercase tracking-[0.16em]">Biggest drop this week</p>
           <p className="mt-1 font-display text-2xl font-bold leading-tight">{movement.biggestDrop.name}</p>
           <p className="mt-1 font-mono text-sm">
-            −${Math.abs(movement.biggestDrop.priceDeltaUsd).toFixed(2)} · {movement.biggestDrop.store}
+            −{formatMoney(Math.abs(movement.biggestDrop.priceDeltaLocal), movement.biggestDrop.currency)} · {movement.biggestDrop.store}
           </p>
         </Link>
       ) : null}
@@ -429,7 +429,9 @@ function SponsoredPick({ entry, sponsorName }: { entry: RankedEntry; sponsorName
           <p className="mt-3 font-mono text-4xl font-semibold leading-none">{formatProteinPerUsd(perLocal(entry.proteinPerUsd, entry))}</p>
           <p className="mt-1 font-mono text-[11px] uppercase tracking-wide">g protein per {unitLabel(entry.currency)}, from the board</p>
         </Link>
-        <p className="mt-3 text-xs">Paid placement for {sponsorName}. The grams per dollar are the checked board number, not a claim we wrote.</p>
+        <p className="mt-3 text-xs">
+          Paid placement for {sponsorName}. The grams per {unitLabel(entry.currency)} are the checked board number, not a claim we wrote.
+        </p>
       </article>
     </li>
   );
