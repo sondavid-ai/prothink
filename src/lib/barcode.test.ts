@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mapOffProduct, normalizeBarcode, packageProtein } from "./barcode";
+import { mapOffProduct, normalizeBarcode, packageKcal, packageProtein } from "./barcode";
 
 test("barcode digits are kept only for the formats we scan", () => {
   assert.equal(normalizeBarcode("480 0016 012012"), "4800016012012");
@@ -22,7 +22,9 @@ test("an Open Food Facts product keeps only the nutrition it actually has", () =
   assert.equal(product?.packageGrams, 180);
   assert.equal(product?.proteinPer100, 12.5);
   assert.equal(packageProtein(product!), 22.5);
+  assert.equal(packageKcal(product!), 324);
   assert.equal(product?.proteinPerServing, null);
+  assert.equal(packageKcal({ ...product!, kcalPer100: 106.272193389784 }), null);
 });
 
 test("a product record with no name is not treated as a match", () => {

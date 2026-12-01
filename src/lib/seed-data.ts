@@ -117,6 +117,7 @@ function row(
     priceLocal: number;
     sourceUrl: string;
     priceNote?: string;
+    barcode?: string;
   },
 ): CatalogEntry {
   return {
@@ -130,7 +131,7 @@ function row(
     proteinGrams: entry.proteinGrams,
     kcal: SOURCED_KCAL[entry.slug] ?? null,
     currency: entry.country === "US" ? "USD" : entry.country === "UK" ? "GBP" : entry.country === "CA" ? "CAD" : "PHP",
-    barcode: null,
+    barcode: entry.barcode ?? null,
     notes: entry.notes,
     prices: [
       {
@@ -932,6 +933,7 @@ export const SEED_ENTRIES: CatalogEntry[] = [
     proteinGrams: 22.5,
     priceLocal: 48.25,
     sourceUrl: "https://shopmetro.ph/product/century-tuna-flakes-in-oil-180g/",
+    barcode: "0748485100081",
     notes:
       "ShopMetro, in stock, checked 30 Nov 2026: ₱48.25, spec table net weight 180 g. A marketing paragraph on that page mentions 155 g and the 555 brand; the title and spec table are the 180 g Century can. Packaging for Century Tuna Flakes in Oil 180 g: 7 g protein per 56 g serving. 180 ÷ 56 × 7 g = 22.5 g. https://world.openfoodfacts.org/product/0748485100081/century-tuna-flakes-in-oil",
   }),

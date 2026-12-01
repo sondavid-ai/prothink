@@ -161,6 +161,7 @@ export function SubmitForm({ defaultStore = "" }: { defaultStore?: string }) {
       const kcalTotal = product.kcal ?? packageKcal(product);
       if (proteinGrams) setProtein(String(proteinGrams));
       if (kcalTotal) setKcal(String(kcalTotal));
+      else if (body.board?.kcal) setKcal(String(body.board.kcal));
       if (!sourceUrl) setSourceUrl(product.sourceUrl);
       setImage(product.image || "");
       setBarcode(product.code);

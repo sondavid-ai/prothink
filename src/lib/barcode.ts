@@ -65,10 +65,15 @@ export function packageProtein(product: BarcodeProduct): number | null {
 }
 
 export function packageKcal(product: BarcodeProduct): number | null {
-  if (product.kcalPer100 && product.packageGrams) {
+  if (product.kcalPer100 && product.packageGrams && isLabelNumber(product.kcalPer100)) {
     return round((product.kcalPer100 * product.packageGrams) / 100);
   }
   return null;
+}
+
+/** Open Food Facts often stores a kJ conversion with a long fraction. That is not a label figure. */
+function isLabelNumber(value: number): boolean {
+  return Math.abs(Math.round(value * 10) / 10 - value) < 0.001;
 }
 
 function gramsFrom(quantity: string | undefined): number | null {
