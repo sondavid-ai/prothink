@@ -24,6 +24,7 @@ test("an Open Food Facts product keeps only the nutrition it actually has", () =
   assert.equal(packageProtein(product!), 22.5);
   assert.equal(packageKcal(product!), 324);
   assert.equal(product?.proteinPerServing, null);
+  assert.equal(product?.servingSizeG, 56);
   assert.equal(packageKcal({ ...product!, kcalPer100: 106.272193389784 }), null);
 });
 

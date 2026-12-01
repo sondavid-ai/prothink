@@ -6,6 +6,7 @@ import { packageKcal, packageProtein, type BarcodeProduct } from "@/lib/barcode"
 import { scanFiles } from "@/lib/scan-ocr";
 import type { ShelfParse } from "@/lib/scan-parse";
 import { LOCATION_EVENT, type LocationChoice } from "@/lib/location";
+import { servingsPerPack } from "@/lib/servings";
 import { CATEGORY_LABEL, COUNTRY_LABEL, USUAL_CURRENCY, type Category, type Country, type Currency } from "@/lib/types";
 
 type BoardHit = {
@@ -40,6 +41,8 @@ export function SubmitForm({
   const [price, setPrice] = useState("");
   const [packageLabel, setPackageLabel] = useState("");
   const [packageGrams, setPackageGrams] = useState("");
+  const [servingSize, setServingSize] = useState("");
+  const [servings, setServings] = useState("");
   const [protein, setProtein] = useState("");
   const [kcal, setKcal] = useState("");
   const [low, setLow] = useState<Set<string>>(new Set());
@@ -141,6 +144,8 @@ export function SubmitForm({
     setPrice("");
     setPackageLabel("");
     setPackageGrams("");
+    setServingSize("");
+    setServings("");
     setProtein("");
     setKcal("");
     setLow(new Set());
@@ -192,6 +197,11 @@ export function SubmitForm({
       setBrand(product.brand || "");
       if (product.packageLabel) setPackageLabel(product.packageLabel);
       if (product.packageGrams) setPackageGrams(String(product.packageGrams));
+      if (product.servingSizeG) {
+        setServingSize(String(product.servingSizeG));
+        const packs = servingsPerPack(product.packageGrams, product.servingSizeG);
+        if (packs) setServings(String(packs));
+      }
       const proteinGrams = product.proteinGrams ?? packageProtein(product);
       const kcalTotal = product.kcal ?? packageKcal(product);
       if (proteinGrams) setProtein(String(proteinGrams));
@@ -329,6 +339,26 @@ export function SubmitForm({
           value={packageLabel}
           onChange={setPackageLabel}
           warn={low.has("packageLabel")}
+        />
+        <Field
+          label="Serving size (g or ml)"
+          name="servingSizeG"
+          type="number"
+          step="0.1"
+          placeholder="56"
+          hint="One serving, as printed on the label. Leave it blank if the label does not say."
+          value={servingSize}
+          onChange={setServingSize}
+        />
+        <Field
+          label="Servings per pack"
+          name="servingsPerPack"
+          type="number"
+          step="0.1"
+          placeholder="3.2"
+          hint="How many of those servings are in the whole pack. A barcode can fill this from the pack weight."
+          value={servings}
+          onChange={setServings}
         />
         <Field
           label="Whole pack as a number (g or ml)"

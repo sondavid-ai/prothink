@@ -60,6 +60,8 @@ export function rankEntries(entries: CatalogEntry[], rates: FxRate[], asOf?: str
       lastChecked: latest.checkedOn,
       sourceUrl: latest.sourceUrl,
       barcode: entry.barcode ?? null,
+      servingSizeG: entry.servingSizeG ?? null,
+      servingsPerPack: entry.servingsPerPack ?? null,
       notes: entry.notes,
       prices,
     });

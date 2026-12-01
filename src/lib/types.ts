@@ -66,6 +66,10 @@ export type CatalogEntry = {
   kcal: number | null;
   currency: Currency;
   barcode: string | null;
+  /** Grams or millilitres in one serving, from a label or Open Food Facts. Null when not stated. */
+  servingSizeG: number | null;
+  /** How many of those servings are in the pack. Null when not stated. */
+  servingsPerPack: number | null;
   prices: PricePoint[];
   notes: string;
 };
@@ -96,6 +100,8 @@ export type RankedEntry = {
   lastChecked: string;
   sourceUrl: string;
   barcode: string | null;
+  servingSizeG: number | null;
+  servingsPerPack: number | null;
   notes: string;
   prices: PricePoint[];
 };

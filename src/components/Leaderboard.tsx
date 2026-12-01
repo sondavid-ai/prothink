@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { SignupForm } from "@/components/SignupForm";
 import { formatDate, formatGrams, formatMoney, formatProteinPerUsd, perLocal, unitLabel } from "@/lib/format";
+import { servingsCaption } from "@/lib/servings";
 import { StorePrompt, useMyStores } from "@/components/StorePrompt";
 import { missingStores } from "@/lib/gaps";
 import { LOCATION_EVENT, type LocationChoice } from "@/lib/location";
@@ -194,6 +195,7 @@ export function Leaderboard({
           <p className="mt-2 text-sm text-paper/80">{hero.store}</p>
           <p className="mt-4 font-mono text-5xl font-semibold leading-none text-lime">{formatProteinPerUsd(perLocal(hero.proteinPerUsd, hero))}</p>
           <p className="mt-1 font-mono text-xs uppercase tracking-wide text-paper/80">g protein per {unitLabel(hero.currency)}</p>
+          {servingsCaption(hero) ? <p className="mt-3 text-sm text-paper/80">{servingsCaption(hero)}</p> : null}
         </Link>
       ) : null}
 
@@ -395,6 +397,7 @@ function FoodCard({
                 <span className="text-muted"> · </span>
                 {formatGrams(entry.proteinGrams)} g protein
               </p>
+              {servingsCaption(entry) ? <p className="mt-1 text-sm">{servingsCaption(entry)}</p> : null}
               <p className="mt-1 font-mono text-xs uppercase tracking-wide text-muted">
                 {entry.kcal == null ? "kcal not checked" : `${formatGrams(entry.kcal)} kcal`}
                 {movement ? ` · ${formatMovement(movement)}` : ""}

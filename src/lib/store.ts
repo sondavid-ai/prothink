@@ -114,6 +114,8 @@ function groupEntries(rows: SqlRow[]): CatalogEntry[] {
         proteinGrams: num(row.protein_grams),
         kcal: nullableNumber(row.kcal),
         barcode: text(row.barcode) || null,
+        servingSizeG: nullableNumber(row.serving_size_g),
+        servingsPerPack: nullableNumber(row.servings_per_pack),
         currency,
         notes: text(row.notes),
         prices: [],
@@ -160,6 +162,7 @@ export async function getCatalog(): Promise<Catalog> {
         SELECT
           e.slug, e.name, e.store, e.country, e.category, e.package_label,
           e.package_grams, e.protein_grams, e.kcal, e.currency, e.notes, e.barcode,
+          e.serving_size_g, e.servings_per_pack,
           ph.price_local, ph.currency AS price_currency, ph.checked_on::text AS checked_on,
           ph.source_url, ph.note AS price_note
         FROM entries e
@@ -332,6 +335,8 @@ export type SubmissionInput = {
   pricePhotoUrl: string | null;
   labelPhotoUrl: string | null;
   barcode: string | null;
+  servingSizeG: number | null;
+  servingsPerPack: number | null;
 };
 
 export async function saveSubmission(input: SubmissionInput): Promise<{ stored: boolean }> {
@@ -341,12 +346,12 @@ export async function saveSubmission(input: SubmissionInput): Promise<{ stored: 
     INSERT INTO submissions (
       name, store, country, category, package_label, package_grams,
       price_local, currency, protein_grams, kcal, source_url, submitter_email,
-      scanned, price_photo_url, label_photo_url, barcode
+      scanned, price_photo_url, label_photo_url, barcode, serving_size_g, servings_per_pack
     ) VALUES (
       ${input.name}, ${input.store}, ${input.country}, ${input.category}, ${input.packageLabel},
       ${input.packageGrams}, ${input.priceLocal}, ${input.currency}, ${input.proteinGrams}, ${input.kcal},
       ${input.sourceUrl}, ${input.submitterEmail}, ${input.scanned}, ${input.pricePhotoUrl}, ${input.labelPhotoUrl},
-      ${input.barcode}
+      ${input.barcode}, ${input.servingSizeG}, ${input.servingsPerPack}
     )
   `;
   return { stored: true };
@@ -471,6 +476,8 @@ export async function reviewSubmission(
         protein_grams = ${num(sub.protein_grams)},
         kcal = ${nullableNumber(sub.kcal)},
         barcode = ${text(sub.barcode) || null},
+        serving_size_g = ${nullableNumber(sub.serving_size_g)},
+        servings_per_pack = ${nullableNumber(sub.servings_per_pack)},
         currency = ${currency},
         notes = ${reviewerNote ?? "Approved from a reader submission."},
         updated_at = now()
@@ -480,11 +487,12 @@ export async function reviewSubmission(
     const inserted = (await sql`
       INSERT INTO entries (
         slug, name, store, country, category, package_label, package_grams,
-        protein_grams, kcal, barcode, currency, notes
+        protein_grams, kcal, barcode, serving_size_g, servings_per_pack, currency, notes
       ) VALUES (
         ${slug}, ${text(sub.name)}, ${text(sub.store)}, ${country}, ${category},
         ${text(sub.package_label)}, ${nullableNumber(sub.package_grams)},
-        ${num(sub.protein_grams)}, ${nullableNumber(sub.kcal)}, ${text(sub.barcode) || null}, ${currency},
+        ${num(sub.protein_grams)}, ${nullableNumber(sub.kcal)}, ${text(sub.barcode) || null},
+        ${nullableNumber(sub.serving_size_g)}, ${nullableNumber(sub.servings_per_pack)}, ${currency},
         ${reviewerNote ?? "Approved from a reader submission."}
       )
       RETURNING id

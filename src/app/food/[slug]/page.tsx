@@ -7,6 +7,7 @@ import { PriceChart } from "@/components/PriceChart";
 import { ShareButton } from "@/components/ShareButton";
 import { pairParam, suggestMatchups } from "@/lib/compare";
 import { formatDate, formatGrams, formatMoney, formatProteinPerUsd, perLocal, unitLabel } from "@/lib/format";
+import { servingsCaption } from "@/lib/servings";
 import { applyGoal } from "@/lib/rank";
 import { getCatalog, recordPageview } from "@/lib/store";
 import { CATEGORY_LABEL, COUNTRY_LABEL, type Goal } from "@/lib/types";
@@ -86,6 +87,7 @@ export default async function FoodPage({
         <div className="font-mono text-4xl font-semibold leading-none">{formatProteinPerUsd(perLocal(food.proteinPerUsd, food))}</div>
         <div className="mt-1 font-mono text-xs uppercase tracking-wide">grams of protein per {unitLabel(food.currency)}</div>
       </div>
+      {servingsCaption(food) ? <p className="mt-3 text-sm">{servingsCaption(food)}</p> : null}
       {goalBadge ? <p className="mt-3 inline-block border-2 border-ink bg-card px-2 py-1 font-mono text-xs uppercase tracking-wide">{goalBadge}</p> : null}
       <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label="Package" value={food.packageLabel} />

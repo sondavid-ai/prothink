@@ -25,6 +25,8 @@ export const entries = pgTable("entries", {
   currency: text("currency").notNull(),
   notes: text("notes").notNull().default(""),
   barcode: text("barcode"),
+  servingsPerPack: numeric("servings_per_pack", { precision: 8, scale: 2 }),
+  servingSizeG: numeric("serving_size_g", { precision: 10, scale: 2 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -61,6 +63,8 @@ export const submissions = pgTable("submissions", {
   pricePhotoUrl: text("price_photo_url"),
   labelPhotoUrl: text("label_photo_url"),
   barcode: text("barcode"),
+  servingsPerPack: numeric("servings_per_pack", { precision: 8, scale: 2 }),
+  servingSizeG: numeric("serving_size_g", { precision: 10, scale: 2 }),
   reviewerNote: text("reviewer_note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),

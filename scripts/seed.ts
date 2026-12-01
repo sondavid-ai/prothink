@@ -38,6 +38,9 @@ async function seed(): Promise<void> {
           protein_grams = ${entry.proteinGrams},
           kcal = ${entry.kcal},
           currency = ${entry.currency},
+          barcode = ${entry.barcode},
+          serving_size_g = ${entry.servingSizeG},
+          servings_per_pack = ${entry.servingsPerPack},
           notes = ${entry.notes},
           updated_at = now()
         WHERE id = ${entryId}
@@ -46,10 +49,11 @@ async function seed(): Promise<void> {
       const inserted = await sql`
         INSERT INTO entries (
           slug, name, store, country, category, package_label, package_grams,
-          protein_grams, kcal, currency, notes
+          protein_grams, kcal, currency, barcode, serving_size_g, servings_per_pack, notes
         ) VALUES (
           ${entry.slug}, ${entry.name}, ${entry.store}, ${entry.country}, ${entry.category},
-          ${entry.packageLabel}, ${entry.packageGrams}, ${entry.proteinGrams}, ${entry.kcal}, ${entry.currency}, ${entry.notes}
+          ${entry.packageLabel}, ${entry.packageGrams}, ${entry.proteinGrams}, ${entry.kcal}, ${entry.currency},
+          ${entry.barcode}, ${entry.servingSizeG}, ${entry.servingsPerPack}, ${entry.notes}
         )
         RETURNING id
       `;

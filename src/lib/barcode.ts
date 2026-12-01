@@ -7,6 +7,8 @@ export type BarcodeProduct = {
   proteinPer100: number | null;
   proteinPerServing: number | null;
   servingLabel: string | null;
+  /** Grams or millilitres in one serving, only when Open Food Facts states it. */
+  servingSizeG: number | null;
   kcalPer100: number | null;
   kcalPerServing: number | null;
   image: string | null;
@@ -41,6 +43,7 @@ export function mapOffProduct(code: string, product: OffProduct): BarcodeProduct
   const kcalPer100 = positive(nutriments["energy-kcal_100g"]);
   const kcalPerServing = positive(nutriments["energy-kcal_serving"]);
   const grams = gramsFrom(product.quantity) ?? gramsFrom(String(product.product_quantity ?? ""));
+  const servingSizeG = servingSizeFromOff(product);
   return {
     code,
     name,
@@ -50,6 +53,7 @@ export function mapOffProduct(code: string, product: OffProduct): BarcodeProduct
     proteinPer100,
     proteinPerServing,
     servingLabel: clean(product.serving_size),
+    servingSizeG,
     kcalPer100,
     kcalPerServing,
     image: clean(product.image_front_small_url) ?? clean(product.image_front_url),
@@ -74,6 +78,17 @@ export function packageKcal(product: BarcodeProduct): number | null {
 /** Open Food Facts often stores a kJ conversion with a long fraction. That is not a label figure. */
 function isLabelNumber(value: number): boolean {
   return Math.abs(Math.round(value * 10) / 10 - value) < 0.001;
+}
+
+/** A serving size in g or ml. Ounces and pounds are left blank rather than converted. */
+export function servingSizeFromOff(product: OffProduct): number | null {
+  const label = (product.serving_size || "").trim().toLowerCase();
+  if (/\b(oz|lb)\b/.test(label)) return null;
+  const fromLabel = gramsFrom(product.serving_size);
+  if (fromLabel) return fromLabel;
+  const quantity = positive(product.serving_quantity);
+  if (quantity && (label === "" || /\b(g|ml)\b/.test(label))) return quantity;
+  return null;
 }
 
 function gramsFrom(quantity: string | undefined): number | null {
