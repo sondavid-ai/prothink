@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { formatGrams, formatMoney, formatProteinPerUsd } from "@/lib/format";
+import { formatGrams, formatMoney, formatProteinPerUsd, perLocal, unitLabel } from "@/lib/format";
 import { applyGoal } from "@/lib/rank";
 import { getCatalog } from "@/lib/store";
 import type { Goal } from "@/lib/types";
@@ -29,7 +29,7 @@ export default async function FoodShareImage({
     goal === "cut" && food?.proteinPer100kcal != null
       ? `${formatGrams(food.proteinPer100kcal)} g protein / 100 kcal`
       : goal === "bulk" && food?.kcalPerUsd != null
-        ? `${formatGrams(food.kcalPerUsd)} kcal per $1`
+        ? `${formatGrams(perLocal(food.kcalPerUsd, food))} kcal per ${unitLabel(food.currency)}`
         : "";
 
   return new ImageResponse(
@@ -54,9 +54,11 @@ export default async function FoodShareImage({
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 220, fontWeight: 800, lineHeight: 0.85, background: "#dff25a" }}>
-            {food ? formatProteinPerUsd(food.proteinPerUsd) : "—"}
+            {food ? formatProteinPerUsd(perLocal(food.proteinPerUsd, food)) : "—"}
           </div>
-          <div style={{ display: "flex", marginTop: 12, fontSize: 36 }}>g protein per $1</div>
+          <div style={{ display: "flex", marginTop: 12, fontSize: 36 }}>
+            {`g protein per ${food ? unitLabel(food.currency) : "$1"}`}
+          </div>
           {badge ? (
             <div style={{ display: "flex", marginTop: 28, fontSize: 32, background: "#141414", color: "#dff25a", padding: "12px 16px" }}>
               {badge}

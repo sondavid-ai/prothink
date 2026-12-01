@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { PriceChart } from "@/components/PriceChart";
 import { ShareButton } from "@/components/ShareButton";
-import { formatDate, formatGrams, formatMoney, formatProteinPerUsd } from "@/lib/format";
+import { formatDate, formatGrams, formatMoney, formatProteinPerUsd, perLocal, unitLabel } from "@/lib/format";
 import { applyGoal } from "@/lib/rank";
 import { getCatalog, recordPageview } from "@/lib/store";
 import { CATEGORY_LABEL, COUNTRY_LABEL, type Goal } from "@/lib/types";
@@ -28,7 +28,7 @@ export async function generateMetadata({
   const food = (await getCatalog()).entries.find((entry) => entry.slug === slug);
   if (!food) return { title: "Food" };
   const goal = goalFrom(query.goal);
-  const description = `${formatProteinPerUsd(food.proteinPerUsd)} g of protein per US dollar at ${food.store}. ${food.packageLabel}, ${formatMoney(food.priceLocal, food.currency)}, ${formatGrams(food.proteinGrams)} g protein.`;
+  const description = `${formatProteinPerUsd(perLocal(food.proteinPerUsd, food))} g of protein per ${unitLabel(food.currency)} at ${food.store}. ${food.packageLabel}, ${formatMoney(food.priceLocal, food.currency)}, ${formatGrams(food.proteinGrams)} g protein.`;
   return {
     title: food.name,
     description,
@@ -61,7 +61,7 @@ export default async function FoodPage({
     goal === "cut" && food.proteinPer100kcal != null
       ? `${formatGrams(food.proteinPer100kcal)} g protein / 100 kcal`
       : goal === "bulk" && food.kcalPerUsd != null
-        ? `${formatGrams(food.kcalPerUsd)} kcal per $1`
+        ? `${formatGrams(perLocal(food.kcalPerUsd, food))} kcal per ${unitLabel(food.currency)}`
         : null;
 
   return (
@@ -76,13 +76,13 @@ export default async function FoodPage({
         </p>
         <ShareButton
           title={`${food.name} on ProTh!nk`}
-          text={`${formatProteinPerUsd(food.proteinPerUsd)} g of protein per $1 at ${food.store}.`}
+          text={`${formatProteinPerUsd(perLocal(food.proteinPerUsd, food))} g of protein per ${unitLabel(food.currency)} at ${food.store}.`}
         />
       </div>
       <h1 className="mt-2 font-display text-4xl font-extrabold leading-none sm:text-5xl">{food.name}</h1>
       <div className="mt-5 inline-block bg-lime px-3 py-2">
-        <div className="font-mono text-4xl font-semibold leading-none">{formatProteinPerUsd(food.proteinPerUsd)}</div>
-        <div className="mt-1 font-mono text-xs uppercase tracking-wide">grams of protein per $1</div>
+        <div className="font-mono text-4xl font-semibold leading-none">{formatProteinPerUsd(perLocal(food.proteinPerUsd, food))}</div>
+        <div className="mt-1 font-mono text-xs uppercase tracking-wide">grams of protein per {unitLabel(food.currency)}</div>
       </div>
       {goalBadge ? <p className="mt-3 inline-block border-2 border-ink bg-card px-2 py-1 font-mono text-xs uppercase tracking-wide">{goalBadge}</p> : null}
       <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -95,7 +95,10 @@ export default async function FoodPage({
           label="Protein / 100 kcal"
           value={food.proteinPer100kcal == null ? "kcal not checked" : `${formatGrams(food.proteinPer100kcal)} g`}
         />
-        <Stat label="kcal per $1" value={food.kcalPerUsd == null ? "kcal not checked" : formatGrams(food.kcalPerUsd)} />
+        <Stat
+          label={`kcal per ${unitLabel(food.currency)}`}
+          value={food.kcalPerUsd == null ? "kcal not checked" : formatGrams(perLocal(food.kcalPerUsd, food))}
+        />
       </dl>
       <p className="mt-4 text-sm text-muted">Checked {formatDate(food.lastChecked)}.</p>
       <div className="mt-6">

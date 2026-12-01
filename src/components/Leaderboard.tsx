@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { SignupForm } from "@/components/SignupForm";
-import { formatDate, formatGrams, formatMoney, formatProteinPerUsd } from "@/lib/format";
+import { formatDate, formatGrams, formatMoney, formatProteinPerUsd, perLocal, unitLabel } from "@/lib/format";
 import { LOCATION_EVENT, type LocationChoice } from "@/lib/location";
 import { applyGoal, formatMovement, weeklyMovement, type Movement } from "@/lib/rank";
 import { CATEGORY_LABEL, COUNTRY_LABEL, type Category, type FxRate, type Goal, type RankedEntry } from "@/lib/types";
@@ -158,8 +158,8 @@ export function Leaderboard({
           <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-lime">#1 this week</p>
           <h2 className="mt-2 font-display text-3xl font-extrabold leading-none">{hero.name}</h2>
           <p className="mt-2 text-sm text-paper/80">{hero.store}</p>
-          <p className="mt-4 font-mono text-5xl font-semibold leading-none text-lime">{formatProteinPerUsd(hero.proteinPerUsd)}</p>
-          <p className="mt-1 font-mono text-xs uppercase tracking-wide text-paper/80">g protein per $1</p>
+          <p className="mt-4 font-mono text-5xl font-semibold leading-none text-lime">{formatProteinPerUsd(perLocal(hero.proteinPerUsd, hero))}</p>
+          <p className="mt-1 font-mono text-xs uppercase tracking-wide text-paper/80">g protein per {unitLabel(hero.currency)}</p>
         </Link>
       ) : null}
 
@@ -268,11 +268,11 @@ export function Leaderboard({
                 onChange={(event) => update({ sort: event.target.value })}
                 className="mt-1 w-full border-2 border-ink bg-card px-3 py-3"
               >
-                <option value="proteinPerUsd">{filters.goal === "bulk" ? "Best of both" : "Protein per $1"}</option>
+                <option value="proteinPerUsd">{filters.goal === "bulk" ? "Best of both" : "Most protein for your money"}</option>
                 <option value="lean">Leanest</option>
-                <option value="kcalPerUsd">Most calories per $1</option>
+                <option value="kcalPerUsd">Most calories for your money</option>
                 <option value="protein">Protein in the pack</option>
-                <option value="price">Lowest USD price</option>
+                <option value="price">Lowest price</option>
                 <option value="name">Name</option>
               </select>
             </label>
@@ -303,7 +303,7 @@ function FoodCard({
     goal === "cut" && entry.proteinPer100kcal != null
       ? `${formatGrams(entry.proteinPer100kcal)} g protein / 100 kcal`
       : goal === "bulk" && entry.kcalPerUsd != null
-        ? `${formatGrams(entry.kcalPerUsd)} kcal per $1`
+        ? `${formatGrams(perLocal(entry.kcalPerUsd, entry))} kcal per ${unitLabel(entry.currency)}`
         : null;
 
   return (
@@ -334,8 +334,8 @@ function FoodCard({
               {badge ? <p className="mt-2 inline-block bg-lime px-2 py-1 font-mono text-[11px] uppercase tracking-wide">{badge}</p> : null}
             </div>
             <div className={`shrink-0 px-2 py-1 text-right ${rank < 4 ? "bg-lime" : "bg-paper"}`}>
-              <div className="font-mono text-2xl font-semibold leading-none">{formatProteinPerUsd(entry.proteinPerUsd)}</div>
-              <div className="mt-1 font-mono text-[10px] uppercase tracking-wide">g / $1</div>
+              <div className="font-mono text-2xl font-semibold leading-none">{formatProteinPerUsd(perLocal(entry.proteinPerUsd, entry))}</div>
+              <div className="mt-1 font-mono text-[10px] uppercase tracking-wide">g / {unitLabel(entry.currency)}</div>
             </div>
           </div>
         </Link>
@@ -358,8 +358,8 @@ function SponsoredPick({ entry, sponsorName }: { entry: RankedEntry; sponsorName
         <Link href={`/food/${entry.slug}`} className="mt-2 block">
           <h2 className="font-display text-xl font-bold leading-tight">{entry.name}</h2>
           <p className="mt-1 text-sm">{entry.store}</p>
-          <p className="mt-3 font-mono text-4xl font-semibold leading-none">{formatProteinPerUsd(entry.proteinPerUsd)}</p>
-          <p className="mt-1 font-mono text-[11px] uppercase tracking-wide">g protein per $1, from the board</p>
+          <p className="mt-3 font-mono text-4xl font-semibold leading-none">{formatProteinPerUsd(perLocal(entry.proteinPerUsd, entry))}</p>
+          <p className="mt-1 font-mono text-[11px] uppercase tracking-wide">g protein per {unitLabel(entry.currency)}, from the board</p>
         </Link>
         <p className="mt-3 text-xs">Paid placement for {sponsorName}. The grams per dollar are the checked board number, not a claim we wrote.</p>
       </article>

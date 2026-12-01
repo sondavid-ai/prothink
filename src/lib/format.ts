@@ -38,6 +38,24 @@ export function formatProteinPerUsd(value: number): string {
   });
 }
 
+/** The local amount scores are quoted against, so each country sees a native number. */
+export const LOCAL_UNIT: Record<Currency, number> = { USD: 1, GBP: 1, CAD: 1, PHP: 50 };
+
+type Priced = { priceUsd: number; priceLocal: number; currency: Currency };
+
+/** Converts a per-US-dollar value (g/$1, kcal/$1) into per-local-unit (g/£1, g/₱50…). */
+export function perLocal(valuePerUsd: number, entry: Priced): number {
+  return valuePerUsd * (entry.priceUsd / entry.priceLocal) * LOCAL_UNIT[entry.currency];
+}
+
+export function unitLabel(currency: Currency): string {
+  const unit = LOCAL_UNIT[currency];
+  if (currency === "GBP") return `£${unit}`;
+  if (currency === "CAD") return `CA$${unit}`;
+  if (currency === "PHP") return `₱${unit}`;
+  return `$${unit}`;
+}
+
 export function formatGrams(value: number): string {
   const rounded = Math.round(value * 10) / 10;
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
