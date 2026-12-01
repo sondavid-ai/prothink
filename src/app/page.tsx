@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { connection } from "next/server";
+import { BoardHeadline } from "@/components/BoardHeadline";
 import { HowWeCalculate } from "@/components/HowWeCalculate";
 import { Leaderboard } from "@/components/Leaderboard";
 import { asCountry, resolveStore, storesByCountry } from "@/lib/location";
@@ -49,10 +50,7 @@ async function HomeBoard({
 
   return (
     <div>
-      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">Grams of protein per US dollar</p>
-      <h1 className="mt-1 max-w-xl font-display text-3xl font-extrabold leading-none sm:text-5xl">
-        Most gains per dollar. Checked shelf prices, no vibes.
-      </h1>
+      <BoardHeadline country={country} />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <HowWeCalculate fxAsOf={catalog.fxAsOf} />
         {catalog.notice ? <p className="text-sm text-muted">{catalog.notice}</p> : null}

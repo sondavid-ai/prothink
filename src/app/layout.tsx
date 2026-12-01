@@ -18,19 +18,20 @@ const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 const syne = Syne({ subsets: ["latin"], variable: "--font-syne", weight: ["700", "800"] });
 const plex = IBM_Plex_Mono({ subsets: ["latin"], variable: "--font-plex", weight: ["500", "600"] });
 
+const title = "ProTh!nk: cheapest protein, ranked";
 const description =
-  "Foods ranked by grams of protein per US dollar. Checked shelf prices for gym-goers and budget meal prep in the US, UK, Canada, and the Philippines.";
+  "Checked shelf prices, ranked for gym-goers and budget meal prep in the US, UK, Canada, and the Philippines.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
-    default: "ProTh!nk — protein per dollar",
+    default: title,
     template: "%s · ProTh!nk",
   },
   description,
   applicationName: "ProTh!nk",
   openGraph: {
-    title: "ProTh!nk — protein per dollar",
+    title,
     description,
     url: siteUrl(),
     siteName: "ProTh!nk",
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "ProTh!nk — protein per dollar",
+    title,
     description,
   },
 };
@@ -88,7 +89,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <div className="border-t-2 border-ink">
             <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 font-mono text-[11px] uppercase tracking-wide text-muted">
               <span>getprothink.com</span>
-              <span>Protein per US dollar</span>
+              <span>Cheapest protein, ranked</span>
             </div>
           </div>
         </footer>

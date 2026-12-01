@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 export function SignupForm({
@@ -83,6 +84,11 @@ export function SignupForm({
           ) : null}
         </>
       )}
+      <p className="text-sm">
+        <Link href="/issue/latest" className="font-semibold underline">
+          See an example
+        </Link>
+      </p>
     </form>
   );
 }
