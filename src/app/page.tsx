@@ -70,6 +70,7 @@ async function HomeBoard({
             category: one("category"),
             sort: one("sort") || "proteinPerUsd",
             goal,
+            mine: one("mine") === "1",
           }}
         />
       </div>

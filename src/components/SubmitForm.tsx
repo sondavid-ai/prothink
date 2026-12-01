@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { CATEGORY_LABEL, COUNTRY_LABEL, USUAL_CURRENCY, type Category, type Country } from "@/lib/types";
 
-export function SubmitForm() {
+export function SubmitForm({ defaultStore = "" }: { defaultStore?: string }) {
   const [country, setCountry] = useState<Country>("US");
   const [status, setStatus] = useState<"idle" | "saving" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -29,7 +29,7 @@ export function SubmitForm() {
     <form onSubmit={onSubmit} className="space-y-4">
       <Field label="Food" name="name" required placeholder="Great Value cottage cheese" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Store" name="store" required placeholder="Walmart" />
+        <Field label="Store" name="store" required placeholder="Walmart" defaultValue={defaultStore} />
         <label className="block text-sm font-medium">
           Country
           <select
@@ -96,6 +96,7 @@ function Field({
   required,
   placeholder,
   step,
+  defaultValue,
 }: {
   label: string;
   name: string;
@@ -103,6 +104,7 @@ function Field({
   required?: boolean;
   placeholder?: string;
   step?: string;
+  defaultValue?: string;
 }) {
   return (
     <label className="block text-sm font-medium">
@@ -113,6 +115,7 @@ function Field({
         required={required}
         placeholder={placeholder}
         step={step}
+        defaultValue={defaultValue}
         min={type === "number" ? "0" : undefined}
         className="mt-1 w-full border-2 border-ink bg-card px-3 py-3 font-normal"
       />

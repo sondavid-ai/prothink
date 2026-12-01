@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { LOCATION_EVENT, writeLocation, type LocationChoice } from "@/lib/location";
+import { recordStoreChoices, writeMyStores } from "@/lib/my-stores";
+import { useMyStores } from "@/components/StorePrompt";
 import { COUNTRY_LABEL, type Country } from "@/lib/types";
 
 const FLAGS: Record<Country, string> = {
@@ -49,6 +51,14 @@ export function LocationButton({
   }
 
   const stores = storesByCountry[country];
+  const mine = useMyStores(country);
+
+  function toggleMine(name: string) {
+    const next = mine.stores.includes(name) ? mine.stores.filter((item) => item !== name) : [...mine.stores, name];
+    const added = next.filter((item) => !mine.stores.includes(item));
+    writeMyStores(country, next);
+    recordStoreChoices(country, added);
+  }
 
   return (
     <>
@@ -94,6 +104,23 @@ export function LocationButton({
                   {FLAGS[code]} {COUNTRY_LABEL[code]}
                 </button>
               ))}
+            </div>
+            <p className="mt-4 font-mono text-[11px] uppercase tracking-wide text-muted">My stores</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {stores.map((name) => {
+                const on = mine.stores.includes(name);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggleMine(name)}
+                    className={`border-2 border-ink px-3 py-2 text-sm font-medium ${on ? "bg-ink text-lime" : "bg-card"}`}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
             </div>
             <p className="mt-4 font-mono text-[11px] uppercase tracking-wide text-muted">Store</p>
             <div className="mt-2 flex flex-wrap gap-2">

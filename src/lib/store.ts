@@ -648,6 +648,26 @@ export async function upsertFx(input: FxRate): Promise<void> {
   `;
 }
 
+export async function recordStoreChoices(country: Country, stores: string[]): Promise<boolean> {
+  const sql = getSql();
+  if (!sql || stores.length === 0) return false;
+  try {
+    for (const store of stores) {
+      await sql`
+        INSERT INTO store_choice_counts (country, store, picks)
+        VALUES (${country}, ${store}, 1)
+        ON CONFLICT (country, store) DO UPDATE SET
+          picks = store_choice_counts.picks + 1,
+          updated_at = now()
+      `;
+    }
+    return true;
+  } catch (error) {
+    console.error("ProTh!nk store choice skipped", error);
+    return false;
+  }
+}
+
 export function databaseReady(): boolean {
   return Boolean(process.env.DATABASE_URL);
 }

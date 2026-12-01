@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { SignupForm } from "@/components/SignupForm";
 import { formatDate, formatGrams, formatMoney, formatProteinPerUsd, perLocal, unitLabel } from "@/lib/format";
+import { StorePrompt, useMyStores } from "@/components/StorePrompt";
+import { missingStores } from "@/lib/gaps";
 import { LOCATION_EVENT, type LocationChoice } from "@/lib/location";
+import { MY_STORES_EVENT } from "@/lib/my-stores";
 import { applyGoal, formatMovement, weeklyMovement, type Movement } from "@/lib/rank";
-import { CATEGORY_LABEL, COUNTRY_LABEL, type Category, type FxRate, type Goal, type RankedEntry } from "@/lib/types";
+import { CATEGORY_LABEL, COUNTRY_LABEL, type Category, type Country, type FxRate, type Goal, type RankedEntry } from "@/lib/types";
 
 type Filters = {
   q: string;
@@ -15,6 +18,7 @@ type Filters = {
   category: string;
   sort: string;
   goal: Goal;
+  mine: boolean;
 };
 
 export function Leaderboard({
@@ -36,6 +40,9 @@ export function Leaderboard({
 }) {
   const [filters, setFilters] = useState<Filters>(initial);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [promptForced, setPromptForced] = useState(false);
+  const country = (filters.country || "US") as Country;
+  const myStores = useMyStores(country);
   const movement = useMemo(
     () => weeklyMovement(entries.filter((entry) => entry.country === filters.country), fx, today),
     [entries, filters.country, fx, today],
@@ -46,7 +53,8 @@ export function Leaderboard({
     const query = filters.q.trim().toLowerCase();
     const rows = entries.filter((entry) => {
       if (filters.country && entry.country !== filters.country) return false;
-      if (filters.store && entry.store !== filters.store) return false;
+      if (filters.mine && !myStores.stores.includes(entry.store)) return false;
+      if (!filters.mine && filters.store && entry.store !== filters.store) return false;
       if (filters.category && entry.category !== filters.category) return false;
       if (!query) return true;
       const haystack = `${entry.name} ${entry.store} ${entry.category} ${COUNTRY_LABEL[entry.country]}`.toLowerCase();
@@ -54,7 +62,7 @@ export function Leaderboard({
     });
     const applied = applyGoal(rows, filters.goal, filters.sort);
     return { visible: applied.rows, hiddenForMissingKcal: applied.hiddenForMissingKcal };
-  }, [entries, filters]);
+  }, [entries, filters, myStores.stores]);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -64,6 +72,7 @@ export function Leaderboard({
     if (filters.category) params.set("category", filters.category);
     if (filters.sort && filters.sort !== "proteinPerUsd") params.set("sort", filters.sort);
     if (filters.goal !== "all") params.set("goal", filters.goal);
+    if (filters.mine) params.set("mine", "1");
     const next = params.toString();
     window.history.replaceState(null, "", next ? `/?${next}` : "/");
   }, [filters]);
@@ -85,6 +94,17 @@ export function Leaderboard({
     }, 700);
     return () => window.clearTimeout(handle);
   }, [filters, visible.length]);
+
+  useEffect(() => {
+    function onMine(event: Event) {
+      const detail = (event as CustomEvent<{ country: Country; stores: string[] }>).detail;
+      if (!detail || detail.country !== country || detail.stores.length === 0) return;
+      setFilters((current) => ({ ...current, mine: true }));
+      setPromptForced(false);
+    }
+    window.addEventListener(MY_STORES_EVENT, onMine);
+    return () => window.removeEventListener(MY_STORES_EVENT, onMine);
+  }, [country]);
 
   useEffect(() => {
     function onLocation(event: Event) {
@@ -141,8 +161,22 @@ export function Leaderboard({
     cards.push(<SponsoredPick key="sponsored-pick" entry={activePick} sponsorName={sponsorName} />);
   }
 
+  const gaps = missingStores(
+    country,
+    entries.filter((entry) => entry.country === country).map((entry) => entry.store),
+  );
+  const showPrompt = (!myStores.asked && !myStores.pending) || promptForced;
+  const mineWithoutStores = filters.mine && myStores.stores.length === 0;
+
   return (
     <div>
+      <StorePrompt
+        key={`${country}:${showPrompt ? "open" : "shut"}:${myStores.stores.join("|")}`}
+        country={country}
+        stores={[...new Set(entries.filter((entry) => entry.country === country).map((entry) => entry.store))].sort()}
+        open={showPrompt}
+        onClose={() => setPromptForced(false)}
+      />
       {movement.biggestDrop ? (
         <Link href={`/food/${movement.biggestDrop.slug}`} className="mb-4 block border-2 border-ink bg-lime px-3 py-3">
           <p className="font-mono text-[11px] uppercase tracking-[0.16em]">Biggest drop this week</p>
@@ -183,6 +217,24 @@ export function Leaderboard({
             Filters{filterCount ? ` ${filterCount}` : ""}
           </button>
         </div>
+        <div className="mt-3 grid grid-cols-2 border-2 border-ink" role="group" aria-label="Board">
+          <button
+            type="button"
+            aria-pressed={!filters.mine}
+            onClick={() => update({ mine: false })}
+            className={`px-2 py-2 text-sm font-semibold ${filters.mine ? "bg-card" : "bg-ink text-lime"}`}
+          >
+            Board
+          </button>
+          <button
+            type="button"
+            aria-pressed={filters.mine}
+            onClick={() => update({ mine: true })}
+            className={`px-2 py-2 text-sm font-semibold ${filters.mine ? "bg-ink text-lime" : "bg-card"}`}
+          >
+            My store
+          </button>
+        </div>
         <div className="mt-3 grid grid-cols-3 border-2 border-ink" role="group" aria-label="Goal">
           {(
             [
@@ -207,13 +259,29 @@ export function Leaderboard({
       <p className="mt-4 font-mono text-xs uppercase tracking-wide text-muted">
         {visible.length} {visible.length === 1 ? "food" : "foods"}
       </p>
+      {gaps.length > 0 ? (
+        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+          {gaps.map((store) => (
+            <Link key={store} href={`/submit?store=${encodeURIComponent(store)}`} className="font-semibold underline">
+              Help us rank {store} →
+            </Link>
+          ))}
+        </p>
+      ) : null}
       {filters.goal !== "all" && hiddenForMissingKcal > 0 ? (
         <p className="mt-1 text-sm text-muted">
           {hiddenForMissingKcal} {hiddenForMissingKcal === 1 ? "food" : "foods"} hidden: calories not checked yet.
         </p>
       ) : null}
 
-      {visible.length === 0 ? (
+      {mineWithoutStores ? (
+        <div className="mt-4 border-2 border-dashed border-ink p-6">
+          <p className="font-display text-2xl font-bold">No stores picked yet.</p>
+          <button type="button" onClick={() => setPromptForced(true)} className="mt-4 border-2 border-ink bg-lime px-3 py-2 font-semibold">
+            Where do you shop?
+          </button>
+        </div>
+      ) : visible.length === 0 ? (
         <div className="mt-4 border-2 border-dashed border-ink p-6">
           <p className="font-display text-2xl font-bold">Nothing checked matches that.</p>
           {filters.q.trim() ? (

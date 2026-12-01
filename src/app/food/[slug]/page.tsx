@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
+import { ComparePicker } from "@/components/ComparePicker";
 import { PriceChart } from "@/components/PriceChart";
 import { ShareButton } from "@/components/ShareButton";
+import { pairParam, suggestMatchups } from "@/lib/compare";
 import { formatDate, formatGrams, formatMoney, formatProteinPerUsd, perLocal, unitLabel } from "@/lib/format";
 import { applyGoal } from "@/lib/rank";
 import { getCatalog, recordPageview } from "@/lib/store";
@@ -101,6 +103,26 @@ export default async function FoodPage({
         />
       </dl>
       <p className="mt-4 text-sm text-muted">Checked {formatDate(food.lastChecked)}.</p>
+      <section className="mt-6">
+        <h2 className="font-display text-xl font-bold">Compare</h2>
+        {catalog.entries.some((entry) => entry.country === food.country && entry.slug !== food.slug) ? (
+          <ComparePicker
+            slug={food.slug}
+            foods={catalog.entries
+              .filter((entry) => entry.country === food.country && entry.slug !== food.slug)
+              .map((entry) => ({ slug: entry.slug, name: entry.name, store: entry.store }))}
+          />
+        ) : null}
+        <ul className="mt-3 space-y-2 text-sm">
+          {suggestMatchups(food, catalog.entries).map((other) => (
+            <li key={other.slug}>
+              <Link href={`/vs/${pairParam(food.slug, other.slug)}`} className="font-semibold underline">
+                {food.name} vs {other.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       <div className="mt-6">
         <PriceChart prices={food.prices} currency={food.currency} />
       </div>

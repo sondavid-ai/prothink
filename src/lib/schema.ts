@@ -4,6 +4,7 @@ import {
   integer,
   numeric,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -106,6 +107,17 @@ export const sponsorWeeks = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("sponsor_weeks_slug_week").on(table.slug, table.weekStart)],
+);
+
+export const storeChoiceCounts = pgTable(
+  "store_choice_counts",
+  {
+    country: text("country").notNull(),
+    store: text("store").notNull(),
+    picks: integer("picks").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.country, table.store] })],
 );
 
 export const sponsorClicks = pgTable("sponsor_clicks", {
