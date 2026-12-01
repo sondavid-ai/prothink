@@ -113,7 +113,7 @@ const SOURCED_KCAL: Record<string, number> = {
 };
 
 function row(
-  entry: Omit<CatalogEntry, "prices" | "currency" | "kcal"> & {
+  entry: Omit<CatalogEntry, "prices" | "currency" | "kcal" | "barcode"> & {
     priceLocal: number;
     sourceUrl: string;
     priceNote?: string;
@@ -130,6 +130,7 @@ function row(
     proteinGrams: entry.proteinGrams,
     kcal: SOURCED_KCAL[entry.slug] ?? null,
     currency: entry.country === "US" ? "USD" : entry.country === "UK" ? "GBP" : entry.country === "CA" ? "CAD" : "PHP",
+    barcode: null,
     notes: entry.notes,
     prices: [
       {

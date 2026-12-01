@@ -10,13 +10,14 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "newsletter": "tsx scripts/send-newsletter.ts",
-    "test": "node --import tsx --test src/lib/rank.test.ts src/lib/location.test.ts src/lib/format.test.ts src/lib/compare.test.ts src/lib/scan-parse.test.ts"
+    "test": "node --import tsx --test src/lib/rank.test.ts src/lib/location.test.ts src/lib/format.test.ts src/lib/compare.test.ts src/lib/scan-parse.test.ts src/lib/barcode.test.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^2.3.1",
     "@vercel/blob": "^2.9.0",
+    "@zxing/browser": "^0.2.1",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.6",
     "react": "19.3.0",

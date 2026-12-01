@@ -24,6 +24,7 @@ export const entries = pgTable("entries", {
   kcal: numeric("kcal", { precision: 10, scale: 2 }),
   currency: text("currency").notNull(),
   notes: text("notes").notNull().default(""),
+  barcode: text("barcode"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -59,6 +60,7 @@ export const submissions = pgTable("submissions", {
   scanned: boolean("scanned").notNull().default(false),
   pricePhotoUrl: text("price_photo_url"),
   labelPhotoUrl: text("label_photo_url"),
+  barcode: text("barcode"),
   reviewerNote: text("reviewer_note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),

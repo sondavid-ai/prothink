@@ -65,6 +65,7 @@ export type CatalogEntry = {
   /** Total calories in the package, from a sourced label. Null when the label was not checked. */
   kcal: number | null;
   currency: Currency;
+  barcode: string | null;
   prices: PricePoint[];
   notes: string;
 };
@@ -94,6 +95,7 @@ export type RankedEntry = {
   kcalPerUsd: number | null;
   lastChecked: string;
   sourceUrl: string;
+  barcode: string | null;
   notes: string;
   prices: PricePoint[];
 };

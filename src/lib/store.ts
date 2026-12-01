@@ -113,6 +113,7 @@ function groupEntries(rows: SqlRow[]): CatalogEntry[] {
         packageGrams: nullableNumber(row.package_grams),
         proteinGrams: num(row.protein_grams),
         kcal: nullableNumber(row.kcal),
+        barcode: text(row.barcode) || null,
         currency,
         notes: text(row.notes),
         prices: [],
@@ -158,7 +159,7 @@ export async function getCatalog(): Promise<Catalog> {
       sql`
         SELECT
           e.slug, e.name, e.store, e.country, e.category, e.package_label,
-          e.package_grams, e.protein_grams, e.kcal, e.currency, e.notes,
+          e.package_grams, e.protein_grams, e.kcal, e.currency, e.notes, e.barcode,
           ph.price_local, ph.currency AS price_currency, ph.checked_on::text AS checked_on,
           ph.source_url, ph.note AS price_note
         FROM entries e
@@ -330,6 +331,7 @@ export type SubmissionInput = {
   scanned: boolean;
   pricePhotoUrl: string | null;
   labelPhotoUrl: string | null;
+  barcode: string | null;
 };
 
 export async function saveSubmission(input: SubmissionInput): Promise<{ stored: boolean }> {
@@ -339,11 +341,12 @@ export async function saveSubmission(input: SubmissionInput): Promise<{ stored: 
     INSERT INTO submissions (
       name, store, country, category, package_label, package_grams,
       price_local, currency, protein_grams, kcal, source_url, submitter_email,
-      scanned, price_photo_url, label_photo_url
+      scanned, price_photo_url, label_photo_url, barcode
     ) VALUES (
       ${input.name}, ${input.store}, ${input.country}, ${input.category}, ${input.packageLabel},
       ${input.packageGrams}, ${input.priceLocal}, ${input.currency}, ${input.proteinGrams}, ${input.kcal},
-      ${input.sourceUrl}, ${input.submitterEmail}, ${input.scanned}, ${input.pricePhotoUrl}, ${input.labelPhotoUrl}
+      ${input.sourceUrl}, ${input.submitterEmail}, ${input.scanned}, ${input.pricePhotoUrl}, ${input.labelPhotoUrl},
+      ${input.barcode}
     )
   `;
   return { stored: true };
@@ -407,7 +410,7 @@ export async function listQueue(): Promise<SqlRow[]> {
   return (await sql`
     SELECT id, name, store, country, category, package_label, package_grams,
            price_local, currency, protein_grams, kcal, source_url, submitter_email,
-           status, scanned, price_photo_url, label_photo_url, reviewer_note, created_at
+           status, scanned, price_photo_url, label_photo_url, barcode, reviewer_note, created_at
     FROM submissions
     WHERE status = 'pending'
     ORDER BY created_at ASC
@@ -467,6 +470,7 @@ export async function reviewSubmission(
         package_grams = ${nullableNumber(sub.package_grams)},
         protein_grams = ${num(sub.protein_grams)},
         kcal = ${nullableNumber(sub.kcal)},
+        barcode = ${text(sub.barcode) || null},
         currency = ${currency},
         notes = ${reviewerNote ?? "Approved from a reader submission."},
         updated_at = now()
@@ -476,11 +480,12 @@ export async function reviewSubmission(
     const inserted = (await sql`
       INSERT INTO entries (
         slug, name, store, country, category, package_label, package_grams,
-        protein_grams, kcal, currency, notes
+        protein_grams, kcal, barcode, currency, notes
       ) VALUES (
         ${slug}, ${text(sub.name)}, ${text(sub.store)}, ${country}, ${category},
         ${text(sub.package_label)}, ${nullableNumber(sub.package_grams)},
-        ${num(sub.protein_grams)}, ${nullableNumber(sub.kcal)}, ${currency}, ${reviewerNote ?? "Approved from a reader submission."}
+        ${num(sub.protein_grams)}, ${nullableNumber(sub.kcal)}, ${text(sub.barcode) || null}, ${currency},
+        ${reviewerNote ?? "Approved from a reader submission."}
       )
       RETURNING id
     `) as SqlRow[];

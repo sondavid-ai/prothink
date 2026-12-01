@@ -19,6 +19,7 @@ function food(partial: Partial<CatalogEntry> & Pick<CatalogEntry, "slug" | "prot
     packageGrams: 100,
     kcal: partial.kcal ?? null,
     currency: "USD",
+    barcode: null,
     notes: "",
     ...partial,
   };

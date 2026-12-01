@@ -26,6 +26,8 @@ export async function POST(request: Request) {
   const kcalRaw = String(form.get("kcal") || "").trim();
   const kcal = kcalRaw ? Number(kcalRaw) : null;
   const emailRaw = String(form.get("email") || "").trim();
+  const barcodeRaw = String(form.get("barcode") || "").replace(/\D/g, "");
+  const barcode = barcodeRaw.length >= 6 && barcodeRaw.length <= 13 ? barcodeRaw : null;
 
   if (name.length < 2 || name.length > 160) return NextResponse.json({ error: "Add the food name." }, { status: 400 });
   if (store.length < 2 || store.length > 80) return NextResponse.json({ error: "Add the store." }, { status: 400 });
@@ -87,6 +89,7 @@ export async function POST(request: Request) {
       scanned,
       pricePhotoUrl,
       labelPhotoUrl,
+      barcode,
     });
     return NextResponse.json({
       ok: true,

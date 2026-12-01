@@ -38,26 +38,27 @@ export async function readBarcode(file: File): Promise<string | null> {
 
 export async function lookupBarcode(code: string): Promise<OffFacts | null> {
   try {
-    const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json`);
+    const response = await fetch(`/api/barcode/${encodeURIComponent(code)}`);
     if (!response.ok) return null;
     const body = (await response.json()) as {
       product?: {
-        product_name?: string;
-        nutriments?: Record<string, number>;
-        product_quantity?: string | number;
-      };
+        name?: string;
+        proteinPer100?: number | null;
+        proteinPerServing?: number | null;
+        kcalPer100?: number | null;
+        kcalPerServing?: number | null;
+        packageGrams?: number | null;
+      } | null;
     };
     const product = body.product;
     if (!product) return null;
-    const nutriments = product.nutriments || {};
-    const quantity = Number(product.product_quantity);
     return {
-      name: product.product_name || null,
-      proteinPer100: numberOrNull(nutriments.proteins_100g),
-      proteinPerServing: numberOrNull(nutriments.proteins_serving),
-      kcalPer100: numberOrNull(nutriments["energy-kcal_100g"]),
-      kcalPerServing: numberOrNull(nutriments["energy-kcal_serving"]),
-      grams: Number.isFinite(quantity) && quantity > 0 ? quantity : null,
+      name: product.name || null,
+      proteinPer100: product.proteinPer100 ?? null,
+      proteinPerServing: product.proteinPerServing ?? null,
+      kcalPer100: product.kcalPer100 ?? null,
+      kcalPerServing: product.kcalPerServing ?? null,
+      grams: product.packageGrams ?? null,
     };
   } catch {
     return null;
@@ -76,8 +77,4 @@ export async function scanFiles(price: File | null, label: File | null): Promise
     if (facts) parsed = applyOffFacts(parsed, facts);
   }
   return parsed;
-}
-
-function numberOrNull(value: number | undefined): number | null {
-  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }

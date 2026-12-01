@@ -58,6 +58,7 @@ export function rankEntries(entries: CatalogEntry[], rates: FxRate[], asOf?: str
       kcalPerUsd: macros.kcalPerUsd,
       lastChecked: latest.checkedOn,
       sourceUrl: latest.sourceUrl,
+      barcode: entry.barcode ?? null,
       notes: entry.notes,
       prices,
     });
