@@ -327,6 +327,9 @@ export type SubmissionInput = {
   kcal: number | null;
   sourceUrl: string;
   submitterEmail: string | null;
+  scanned: boolean;
+  pricePhotoUrl: string | null;
+  labelPhotoUrl: string | null;
 };
 
 export async function saveSubmission(input: SubmissionInput): Promise<{ stored: boolean }> {
@@ -335,11 +338,12 @@ export async function saveSubmission(input: SubmissionInput): Promise<{ stored: 
   await sql`
     INSERT INTO submissions (
       name, store, country, category, package_label, package_grams,
-      price_local, currency, protein_grams, kcal, source_url, submitter_email
+      price_local, currency, protein_grams, kcal, source_url, submitter_email,
+      scanned, price_photo_url, label_photo_url
     ) VALUES (
       ${input.name}, ${input.store}, ${input.country}, ${input.category}, ${input.packageLabel},
       ${input.packageGrams}, ${input.priceLocal}, ${input.currency}, ${input.proteinGrams}, ${input.kcal},
-      ${input.sourceUrl}, ${input.submitterEmail}
+      ${input.sourceUrl}, ${input.submitterEmail}, ${input.scanned}, ${input.pricePhotoUrl}, ${input.labelPhotoUrl}
     )
   `;
   return { stored: true };
@@ -403,7 +407,7 @@ export async function listQueue(): Promise<SqlRow[]> {
   return (await sql`
     SELECT id, name, store, country, category, package_label, package_grams,
            price_local, currency, protein_grams, kcal, source_url, submitter_email,
-           status, reviewer_note, created_at
+           status, scanned, price_photo_url, label_photo_url, reviewer_note, created_at
     FROM submissions
     WHERE status = 'pending'
     ORDER BY created_at ASC
