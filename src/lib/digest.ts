@@ -1,6 +1,7 @@
+import { topByCategory } from "./categories";
 import { formatGrams, formatMoney, formatProteinPerUsd, perLocal, siteUrl, unitLabel } from "./format";
 import { weeklyMovement } from "./rank";
-import type { FxRate, RankedEntry, Sponsor } from "./types";
+import { CATEGORY_LABEL, type FxRate, type RankedEntry, type Sponsor } from "./types";
 
 export type PriceMove = {
   name: string;
@@ -15,6 +16,7 @@ export type Digest = {
   subject: string;
   preview: string;
   top: { line: string; href: string }[];
+  categories: { line: string; href: string }[];
   moves: PriceMove[];
   meal: string;
   sponsorLine: string;
@@ -72,6 +74,10 @@ export function buildDigest(
     line: `${index + 1}. ${entry.name} · ${entry.store} · ${formatProteinPerUsd(perLocal(entry.proteinPerUsd, entry))} g per ${unitLabel(entry.currency)} · ${formatGrams(entry.proteinGrams)} g for ${formatMoney(entry.priceLocal, entry.currency)}`,
     href: `${siteUrl()}/food/${entry.slug}`,
   }));
+  const categories = topByCategory(entries).map(({ category, entry }) => ({
+    line: `${CATEGORY_LABEL[category]}: ${entry.name} · ${entry.store} · ${formatProteinPerUsd(perLocal(entry.proteinPerUsd, entry))} g per ${unitLabel(entry.currency)}`,
+    href: `${siteUrl()}/food/${entry.slug}`,
+  }));
   const leader = entries[0];
   const drop = rates.length > 0 ? weeklyMovement(entries, rates, date.toISOString().slice(0, 10)).biggestDrop : null;
   const sponsorLine =
@@ -85,6 +91,7 @@ export function buildDigest(
         : "ProTh!nk: this week's cheapest protein",
     preview: leader ? `${leader.name} at ${leader.store} is leading the board.` : "The weekly cheapest-protein board.",
     top,
+    categories,
     moves: priceMoves(entries),
     meal: mealFor(date),
     sponsorLine,

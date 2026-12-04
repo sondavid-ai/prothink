@@ -4,18 +4,7 @@ export type Country = (typeof COUNTRIES)[number];
 export const CURRENCIES = ["USD", "GBP", "CAD", "PHP"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
-export const CATEGORIES = [
-  "poultry",
-  "meat",
-  "fish",
-  "canned-fish",
-  "eggs",
-  "dairy",
-  "legumes",
-  "nuts",
-  "soy",
-  "supplements",
-] as const;
+export const CATEGORIES = ["meat", "fish", "eggs-dairy", "plant", "drinks", "snacks", "other"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export const COUNTRY_LABEL: Record<Country, string> = {
@@ -26,17 +15,38 @@ export const COUNTRY_LABEL: Record<Country, string> = {
 };
 
 export const CATEGORY_LABEL: Record<Category, string> = {
-  poultry: "Poultry",
-  meat: "Meat",
-  fish: "Fish",
-  "canned-fish": "Canned fish",
-  eggs: "Eggs",
-  dairy: "Dairy",
-  legumes: "Legumes",
-  nuts: "Nuts",
-  soy: "Soy",
-  supplements: "Supplements",
+  meat: "Meat & Poultry",
+  fish: "Fish & Seafood",
+  "eggs-dairy": "Eggs & Dairy",
+  plant: "Plant protein",
+  drinks: "Drinks & Shakes",
+  snacks: "Snacks & Bars",
+  other: "Other",
 };
+
+const LEGACY_CATEGORY: Record<string, Category> = {
+  poultry: "meat",
+  meat: "meat",
+  fish: "fish",
+  "canned-fish": "fish",
+  eggs: "eggs-dairy",
+  dairy: "eggs-dairy",
+  "eggs-dairy": "eggs-dairy",
+  legumes: "plant",
+  nuts: "plant",
+  soy: "plant",
+  plant: "plant",
+  supplements: "drinks",
+  drinks: "drinks",
+  snacks: "snacks",
+  other: "other",
+};
+
+/** A category slug from the URL or an older row. Unknown values are dropped. */
+export function asCategory(value: string | null | undefined): Category | "" {
+  if (!value) return "";
+  return LEGACY_CATEGORY[value] ?? "";
+}
 
 export const USUAL_CURRENCY: Record<Country, Currency> = {
   US: "USD",

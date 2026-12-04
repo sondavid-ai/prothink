@@ -437,6 +437,7 @@ export async function reviewSubmission(
   id: number,
   decision: "approve" | "reject",
   reviewerNote: string | null,
+  categoryOverride?: Category | null,
 ): Promise<{ ok: true; slug?: string } | { ok: false; error: string }> {
   const sql = getSql();
   if (!sql) return { ok: false, error: "Database is not connected." };
@@ -456,7 +457,11 @@ export async function reviewSubmission(
 
   const country = text(sub.country);
   const currency = text(sub.currency);
-  const category = text(sub.category);
+  const category = categoryOverride && isCategory(categoryOverride) ? categoryOverride : text(sub.category);
+  if (categoryOverride && category !== text(sub.category)) {
+    await sql`UPDATE submissions SET category = ${category} WHERE id = ${id}`;
+    sub.category = category;
+  }
   if (!isCountry(country) || !isCurrency(currency) || !isCategory(category)) {
     return { ok: false, error: "Submission has a country, currency, or category this app does not rank." };
   }

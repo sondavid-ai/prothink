@@ -14,7 +14,7 @@ function food(partial: Partial<CatalogEntry> & Pick<CatalogEntry, "slug" | "prot
     name: partial.slug,
     store: "Test",
     country: "US",
-    category: "eggs",
+    category: "eggs-dairy",
     packageLabel: "1",
     packageGrams: 100,
     kcal: partial.kcal ?? null,

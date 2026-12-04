@@ -3,12 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { connection } from "next/server";
+import { topByCategory } from "@/lib/categories";
 import { formatGrams, formatMoney, formatProteinPerUsd, perLocal, unitLabel } from "@/lib/format";
 import { asCountry } from "@/lib/location";
 import { mealFor } from "@/lib/digest";
 import { weeklyMovement } from "@/lib/rank";
 import { getActiveSponsor, getCatalog, recordPageview } from "@/lib/store";
-import { COUNTRY_LABEL, USUAL_CURRENCY } from "@/lib/types";
+import { CATEGORY_LABEL, COUNTRY_LABEL, USUAL_CURRENCY } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "This week's letter",
@@ -63,6 +64,24 @@ async function IssueBody() {
           </li>
         ))}
       </ol>
+
+      {topByCategory(foods).length > 0 ? (
+        <>
+          <h2 className="mt-8 font-display text-2xl font-bold">Best in each category</h2>
+          <ul className="mt-3 space-y-2 text-sm">
+            {topByCategory(foods).map(({ category, entry }) => (
+              <li key={category}>
+                <span className="font-mono text-[11px] uppercase tracking-wide text-muted">{CATEGORY_LABEL[category]}</span>
+                {" · "}
+                <Link href={`/food/${entry.slug}`} className="font-semibold underline">
+                  {entry.name}
+                </Link>{" "}
+                at {entry.store}, {formatProteinPerUsd(perLocal(entry.proteinPerUsd, entry))} g per {unit}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
 
       <h2 className="mt-8 font-display text-2xl font-bold">Since last week</h2>
       {movers.length === 0 ? (

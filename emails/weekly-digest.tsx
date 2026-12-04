@@ -43,6 +43,20 @@ export function WeeklyDigest({
               </Text>
             ))}
           </Section>
+          {digest.categories.length > 0 ? (
+            <>
+              <Heading as="h2" style={{ fontSize: "18px", margin: "28px 0 8px" }}>
+                Best in each category
+              </Heading>
+              {digest.categories.map((item) => (
+                <Text key={item.href} style={{ fontSize: "15px", lineHeight: "1.45", margin: "0 0 8px" }}>
+                  <Link href={item.href} style={{ color: "#141414" }}>
+                    {item.line}
+                  </Link>
+                </Text>
+              ))}
+            </>
+          ) : null}
           <Heading as="h2" style={{ fontSize: "18px", margin: "28px 0 8px" }}>
             Price moves
           </Heading>

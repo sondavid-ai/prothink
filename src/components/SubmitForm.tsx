@@ -43,6 +43,7 @@ export function SubmitForm({
   const [packageGrams, setPackageGrams] = useState("");
   const [servingSize, setServingSize] = useState("");
   const [servings, setServings] = useState("");
+  const [category, setCategory] = useState<Category | "">("");
   const [protein, setProtein] = useState("");
   const [kcal, setKcal] = useState("");
   const [low, setLow] = useState<Set<string>>(new Set());
@@ -146,6 +147,7 @@ export function SubmitForm({
     setPackageGrams("");
     setServingSize("");
     setServings("");
+    setCategory("");
     setProtein("");
     setKcal("");
     setLow(new Set());
@@ -202,6 +204,7 @@ export function SubmitForm({
         const packs = servingsPerPack(product.packageGrams, product.servingSizeG);
         if (packs) setServings(String(packs));
       }
+      if (product.category) setCategory(product.category);
       const proteinGrams = product.proteinGrams ?? packageProtein(product);
       const kcalTotal = product.kcal ?? packageKcal(product);
       if (proteinGrams) setProtein(String(proteinGrams));
@@ -321,10 +324,17 @@ export function SubmitForm({
       </div>
       <label className="block text-sm font-medium">
         Category
-        <select name="category" required className="mt-1 w-full border-2 border-ink bg-card px-3 py-3" defaultValue="poultry">
-          {(Object.keys(CATEGORY_LABEL) as Category[]).map((category) => (
-            <option key={category} value={category}>
-              {CATEGORY_LABEL[category]}
+        <select
+          name="category"
+          required
+          value={category}
+          onChange={(event) => setCategory(event.target.value as Category)}
+          className="mt-1 w-full border-2 border-ink bg-card px-3 py-3"
+        >
+          <option value="">Choose a category</option>
+          {(Object.keys(CATEGORY_LABEL) as Category[]).map((item) => (
+            <option key={item} value={item}>
+              {CATEGORY_LABEL[item]}
             </option>
           ))}
         </select>

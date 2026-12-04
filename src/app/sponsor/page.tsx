@@ -80,6 +80,7 @@ async function SponsorBody() {
           <li>Sponsor bar on the home, food, cart, submit, and sponsor pages.</li>
           <li>Sponsored by line in the Resend broadcast.</li>
           <li>Every click is logged at /go/your-name before the redirect.</li>
+          <li>A category, such as Snacks &amp; Bars, can be the sponsored slot. The price stays $25 a week.</li>
         </ul>
       </div>
       <div className="border-2 border-ink bg-card p-4 shadow-[4px_4px_0_#141414]">

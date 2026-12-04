@@ -1,3 +1,6 @@
+import type { Category } from "./types";
+import { categoryFromOff } from "./categories";
+
 export type BarcodeProduct = {
   code: string;
   name: string;
@@ -13,6 +16,7 @@ export type BarcodeProduct = {
   kcalPerServing: number | null;
   image: string | null;
   sourceUrl: string;
+  category: Category | null;
 };
 
 export type OffProduct = {
@@ -24,6 +28,8 @@ export type OffProduct = {
   serving_quantity?: string | number;
   image_front_small_url?: string;
   image_front_url?: string;
+  categories?: string;
+  categories_tags?: string[];
   nutriments?: Record<string, number | string | undefined>;
 };
 
@@ -58,6 +64,7 @@ export function mapOffProduct(code: string, product: OffProduct): BarcodeProduct
     kcalPerServing,
     image: clean(product.image_front_small_url) ?? clean(product.image_front_url),
     sourceUrl: `https://world.openfoodfacts.org/product/${code}`,
+    category: categoryFromOff(product.categories_tags, product.categories),
   };
 }
 

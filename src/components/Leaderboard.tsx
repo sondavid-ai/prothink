@@ -10,7 +10,7 @@ import { missingStores } from "@/lib/gaps";
 import { LOCATION_EVENT, type LocationChoice } from "@/lib/location";
 import { MY_STORES_EVENT } from "@/lib/my-stores";
 import { applyGoal, formatMovement, weeklyMovement, type Movement } from "@/lib/rank";
-import { CATEGORY_LABEL, COUNTRY_LABEL, type Category, type Country, type FxRate, type Goal, type RankedEntry } from "@/lib/types";
+import { asCategory, CATEGORIES, CATEGORY_LABEL, COUNTRY_LABEL, type Country, type FxRate, type Goal, type RankedEntry } from "@/lib/types";
 
 type Filters = {
   q: string;
@@ -39,7 +39,7 @@ export function Leaderboard({
   sponsorName: string | null;
   subscriberProof: number | null;
 }) {
-  const [filters, setFilters] = useState<Filters>(initial);
+  const [filters, setFilters] = useState<Filters>({ ...initial, category: asCategory(initial.category) });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [promptForced, setPromptForced] = useState(false);
   const country = (filters.country || "US") as Country;
@@ -127,7 +127,10 @@ export function Leaderboard({
 
   const hero = visible[0];
   const goalQuery = filters.goal === "all" ? "" : `?goal=${filters.goal}`;
-  const filterCount = Number(Boolean(filters.category)) + Number(filters.sort !== "proteinPerUsd");
+  const filterCount = Number(filters.sort !== "proteinPerUsd");
+  const categoryTabs = CATEGORIES.filter(
+    (category) => category !== "other" || entries.some((entry) => entry.country === country && entry.category === "other"),
+  );
   const cards: ReactNode[] = [];
   let sponsorPlaced = false;
   visible.forEach((entry, index) => {
@@ -256,6 +259,29 @@ export function Leaderboard({
             </button>
           ))}
         </div>
+        <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Category">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!filters.category}
+            onClick={() => update({ category: "" })}
+            className={`shrink-0 border-2 border-ink px-3 py-2 text-sm font-semibold ${filters.category ? "bg-card" : "bg-ink text-lime"}`}
+          >
+            All
+          </button>
+          {categoryTabs.map((category) => (
+            <button
+              key={category}
+              type="button"
+              role="tab"
+              aria-selected={filters.category === category}
+              onClick={() => update({ category })}
+              className={`shrink-0 border-2 border-ink px-3 py-2 text-sm font-semibold ${filters.category === category ? "bg-ink text-lime" : "bg-card"}`}
+            >
+              {CATEGORY_LABEL[category]}
+            </button>
+          ))}
+        </div>
       </div>
 
       <p className="mt-4 font-mono text-xs uppercase tracking-wide text-muted">
@@ -319,17 +345,6 @@ export function Leaderboard({
               <button type="button" onClick={() => setFiltersOpen(false)} className="border-2 border-ink bg-lime px-3 py-2 text-sm font-semibold">
                 Done
               </button>
-            </div>
-            <p className="mt-4 font-mono text-[11px] uppercase tracking-wide text-muted">Category</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Chip active={!filters.category} onClick={() => update({ category: "" })}>
-                Any food
-              </Chip>
-              {(Object.keys(CATEGORY_LABEL) as Category[]).map((category) => (
-                <Chip key={category} active={filters.category === category} onClick={() => update({ category })}>
-                  {CATEGORY_LABEL[category]}
-                </Chip>
-              ))}
             </div>
             <label className="mt-4 block text-sm font-medium">
               Sort
@@ -437,25 +452,5 @@ function SponsoredPick({ entry, sponsorName }: { entry: RankedEntry; sponsorName
         </p>
       </article>
     </li>
-  );
-}
-
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`shrink-0 border-2 border-ink px-3 py-2 text-sm font-medium ${active ? "bg-ink text-lime" : "bg-card"}`}
-    >
-      {children}
-    </button>
   );
 }
